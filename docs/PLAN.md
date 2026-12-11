@@ -1,0 +1,124 @@
+# Closet Zero: build plan
+
+This plan answers the brief in [SPEC.md](SPEC.md). Items marked **Proposed** are waiting for the owner's "go". Once approved they move to **Accepted** in [../DECISIONS.md](../DECISIONS.md).
+
+## 1. The plan in short
+
+- **A static React PWA with no server.** All data lives in the phone's IndexedDB, and all logic runs in the browser.
+- **The outfit engine is plain TypeScript with no React or browser APIs in it.** That means it can be unit-tested in Node and run in a Web Worker so the screen never freezes. It can also be explained line by line in an interview.
+- **On-device ML only adds tags and embeddings.** If the models are never downloaded, the engine still works from tags set by hand.
+- **Build order:** Phase 1 is the closet, engine, tomorrow planner, feedback and backup, in 14 small slices. Each slice ends with 3 steps to test it. Phases 2 and 3 come after.
+
+## 2. Clashes with the constraints, and the proposed fixes
+
+1. **The 9 pm reminder needs a server (C1).** A web app can't show a notification at a set time without a push server. The API that would have allowed it (Notification Triggers) was dropped.
+   - **Proposed:** an "Add 9 pm reminder to my calendar" button that creates a repeating `.ics` calendar event linking to the app. Free, works offline, and the calendar app does the notifying.
+   - The app also opens straight to Tomorrow after 6 pm.
+2. **Downloading AI models counts as a network call.** The CLIP model is about 90 MB even compressed, and Cloudflare Pages won't host any file over 25 MiB.
+   - **Proposed:** download the models once from huggingface.co and cache them. Only the model file comes down; no photos or data go up.
+   - Needs approval (over 5 MB, new network call). Scheduled for slice S11, so everything before it works without models.
+3. **Background-removal licences.** `@imgly/background-removal` is AGPL-3.0, and BRIA RMBG is non-commercial only.
+   - **Proposed:** U²-Netp (Apache-2.0, about 5 MB), which does well on clothes against a plain background. BiRefNet-lite (MIT) is better but much bigger, so it could be an optional "HQ" download.
+   - Exact file sizes to be confirmed before adding.
+4. **The rain rule needs a material.** "No suede or white canvas shoes in rain" can't work because Item has no material field.
+   - **Proposed:** add `material?`: cotton, denim, linen, wool, silk, leather, suede, canvas or synthetic.
+5. **Looking up a city is an extra call.** Turning "Delhi" into coordinates normally needs a geocoding service.
+   - **Proposed:** bundle about 500 Indian cities (around 25 KB), with GPS as an option. The weather request is then the only thing that leaves the phone.
+6. **Success metrics without trackers (C2, DPDP).** With no analytics, week-3 use and the "would wear" rate come from a local "Tester stats" screen. Testers export it and send it themselves.
+7. **Phase 2 heads-up.** The public CatVTON Space is run by its authors, so a try-on sends the Me-Model photo to their server, and we can't check what they log. The consent screen will say exactly that. Hosting your own ZeroGPU Space needs a paid PRO account, so self-hosting isn't free.
+
+## 3. Additions to the data model
+
+- **Item gets** `material?`, a `thumb` (256 px) and `tagConfidence`.
+- **New tables:**
+  - `DayPlan`: which outfit is locked for which date.
+  - `FeedbackEvent`: the training data for personalTaste.
+  - `WeatherCache`: the 3-hour forecast cache.
+  - `Settings`: app settings.
+- **Photos** are stored as WebP, at most 1024 px. The app calls `navigator.storage.persist()` so Android keeps the data permanently. 150 items at about 300 KB each is roughly 45 MB, which IndexedDB handles easily, but only if the browser doesn't clear it to free space.
+
+## 4. Key engine decisions
+
+- **Two-stage search.** First, every complete base outfit is scored: top + bottom + shoes, or dress/ethnic set + shoes. Then a layer and accessory are added only to the best 50 or so.
+  - Why: adding layers to every combination turns 3,600 into 25,000+. Adding them afterwards keeps normal closets fast without beam search. Beam search takes over above 20,000 base outfits.
+  - A layer becomes part of the base outfit when the feels-like temperature is below 18 °C.
+- **Item pairs are scored once, up front.** Colour harmony and embedding similarity are computed for every pair: 150 × 150 = 22,500 pairs. Scoring an outfit is then a few lookups.
+- **Each rule is a pure function** that returns `{score, reasonKey}`. Reason chips come from the 2–3 rules that added the most to the score, so the explanations are exact and need no LLM.
+- **personalTaste is a logistic regression whose weights start at 0**, so sigmoid(0) = 0.5, the neutral starting value. It learns from every like, dislike, "wore it" and swap.
+- **Two outfits are near-duplicates if they share 2 or more core items.** MMR picks 5 that are both good and different from each other.
+- **The engine has no randomness.** The same closet on the same day gives the same suggestions, so tests give the same result every run.
+- **Colour:** k-means with k = 4 in CIELAB on about 4,000 garment pixels. Each cluster is named after the closest of about 60 named colours, measured with CIEDE2000.
+
+## 5. Small dependencies, beyond the brief's stack
+
+| Choice | Why |
+|---|---|
+| **wouter** (router, ~2 KB) | All we need is tab navigation; react-router is about 10× bigger. |
+| **fflate** (zip, MIT) | Faster and smaller than JSZip for backups. |
+| **vite-plugin-pwa** | Generates the offline service worker. |
+| A small typed `t()` with `en.ts` and `hi.ts` | Not i18next. The build fails if a Hindi string is missing. Hindi needs review by a native speaker. |
+| System fonts | Android already ships Noto Sans Devanagari, so there's no Google Fonts call. |
+
+## 6. Folder structure
+
+```
+closet-zero/
+├─ public/                 icons, manifest assets
+├─ src/
+│  ├─ app/                 shell, routes, theme, providers
+│  ├─ features/            one folder per screen
+│  │  ├─ onboarding/
+│  │  ├─ add-items/
+│  │  ├─ closet/
+│  │  ├─ planner/          tomorrow planner + lock
+│  │  ├─ builder/
+│  │  └─ settings/         backup, privacy, about, delete everything
+│  ├─ components/          OutfitCard, ScoreRing, ReasonChip, Button…
+│  ├─ engine/              pure TS: filters, search, mmr, reasons, taste
+│  │  ├─ rules/            one file per scoring rule (+ its .test.ts)
+│  │  └─ engine.worker.ts
+│  ├─ colour/              lab, deltaE, kmeans, named palette
+│  ├─ ml/                  model loaders + workers (S11)
+│  ├─ services/            weather, cities, backup, calendar reminder
+│  ├─ db/                  Dexie schema + repositories
+│  ├─ store/               Zustand stores
+│  ├─ i18n/                en.ts, hi.ts, t()
+│  ├─ data/                occasions, starter TrendPack, Indian cities
+│  └─ types/               Item, Outfit, MeModel, TrendPack, Preferences
+├─ tests/
+│  ├─ fixtures/closet40.ts
+│  └─ e2e/                 Playwright: onboarding, add item, plan tomorrow
+├─ docs/                   SPEC.md, PLAN.md
+├─ DECISIONS.md
+├─ README.md
+└─ LICENSE
+```
+
+Unit tests sit next to the code they check (for example `rules/colourHarmony.test.ts`), so each rule and its test are read together.
+
+## 7. Phase 1 slices
+
+| # | Slice | Done when |
+|---|---|---|
+| S0 | Scaffold: Vite + React + TS, Tailwind with light/dark themes, PWA, Dexie, Zustand, English/Hindi, Vitest + Playwright, README and DECISIONS.md | The app installs, opens offline and switches language |
+| S1 | Colour science: LAB/LCh, CIEDE2000, about 60 named colours (rani pink, mustard, bottle green, off-white…), k-means | Unit tests pass |
+| S2 | Engine rules: hard filters, the 7 scores and the penalties, plus the 40-item fixture closet | One test per rule |
+| S3 | Engine search: two-stage search, MMR, reason chips, Web Worker | 5 outfits with no near-duplicates in under 500 ms with the CPU slowed 4×, as a stand-in for a mid-range phone |
+| S4 | Onboarding in under 3 minutes, with the privacy explainer | Preferences are saved |
+| S5 | Add items, tagging by hand: batch camera or gallery, resize, colour extraction, one-screen edit | 10 items in 5 minutes |
+| S6 | Closet grid: filters, laundry toggle, wear count | |
+| S7 | Weather: Open-Meteo, bundled city list, 3-hour cache, attribution, offline fallback | |
+| S8 | Tomorrow planner and the outfit card (flat-lay, score ring, reason chips), Lock it, calendar reminder | |
+| S9 | Feedback: like, dislike, wore it, swap one item; personalTaste learns from them | |
+| S10 | Outfit builder with live score and reasons | |
+| S11 | On-device ML, **needs approval**: background removal, CLIP tags with confidence, WebGPU with WASM fallback | |
+| S12 | Backup: zip export and import; "delete everything" | |
+| S13 | Ship: About and licences screen, offline check, the 3 Playwright flows, WCAG AA and 44 px tap targets, Cloudflare Pages deploy | |
+
+**Testing note:** the cloud build environment can't reach api.open-meteo.com or huggingface.co. Weather is tested there with a fake forecast and checked live on a phone. S11 needs huggingface.co allowed in that environment.
+
+## 8. Open questions before S0
+
+- Approve the defaults above: calendar reminder, `material` field, bundled city list, U²-Netp.
+- Code licence: MIT (recommended; others may reuse the code) or PolyForm Noncommercial (stops others selling it). The app itself stays free and non-commercial either way.
+- The GitHub repo is named "Closest-Zero"; the app is called "Closet Zero" in code. Rename the repo if the extra "s" was a typo.
