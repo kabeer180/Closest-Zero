@@ -31,7 +31,7 @@ export async function mockWeather(page: Page, feelsLike = 24, rain = 10): Promis
 
 /** Walk through onboarding: pick a style, Delhi, defaults for the rest. */
 export async function onboard(page: Page, finish: 'sample' | 'add', city = 'Delhi') {
-  await page.goto('/');
+  await page.goto('./');
   await page.getByRole('button', { name: 'Get started' }).click();
   await page.getByRole('button', { name: 'Minimal' }).click();
   await page.getByRole('button', { name: 'Next' }).click();

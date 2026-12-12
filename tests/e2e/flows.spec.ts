@@ -76,14 +76,14 @@ test('swap one item keeps the rest of the outfit', async ({ page }) => {
 
 test('Hindi everywhere after one tap', async ({ page }) => {
   await mockWeather(page);
-  await page.goto('/');
+  await page.goto('./');
   await page.getByRole('button', { name: 'हिन्दी' }).click();
   await expect(page.locator('html')).toHaveAttribute('lang', 'hi');
   await expect(page.getByRole('button', { name: 'शुरू करें' })).toBeVisible();
 });
 
 test('the security policy blocks every host except Open-Meteo (C2)', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('./');
   const csp = await page.locator('meta[http-equiv="Content-Security-Policy"]').getAttribute('content');
   expect(csp).toContain("connect-src 'self' https://api.open-meteo.com");
   const result = await page.evaluate(() =>
