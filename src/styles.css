@@ -1,0 +1,40 @@
+@import 'tailwindcss';
+
+/* Dark mode follows a class on <html>, so the user can override the system setting. */
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  /* System fonts only: Android ships Noto Sans Devanagari, so Hindi needs no font download. */
+  --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', 'Noto Sans Devanagari', sans-serif;
+}
+
+html {
+  -webkit-tap-highlight-color: transparent;
+  text-size-adjust: 100%;
+}
+
+body {
+  @apply bg-stone-50 text-stone-900 antialiased dark:bg-stone-950 dark:text-stone-100;
+  overscroll-behavior-y: contain;
+}
+
+:focus-visible {
+  @apply outline-2 outline-offset-2 outline-emerald-600 dark:outline-emerald-400;
+}
+
+.pb-safe {
+  padding-bottom: max(env(safe-area-inset-bottom), 0.5rem);
+}
+
+.flatlay img {
+  filter: drop-shadow(0 4px 6px rgb(0 0 0 / 0.15));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

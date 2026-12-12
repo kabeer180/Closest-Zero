@@ -101,7 +101,7 @@ describe('suggestOutfits on the 40-item fixture', () => {
 describe('beam search for big closets', () => {
   // 60 tops x 40 bottoms x 25 shoes = 60,000 base outfits: over the 20,000 limit.
   function bigCloset(): Item[] {
-    const pick = <T,>(arr: T[], i: number) => arr[i % arr.length]!;
+    const pick = <T,>(arr: readonly T[], i: number) => arr[i % arr.length]!;
     const subs = (cat: string) => SUBCATEGORIES.filter((s) => s.category === cat && s.id !== 'churidar' && s.id !== 'salwar');
     const items: Item[] = [];
     const add = (cat: string, n: number) => {
@@ -160,7 +160,7 @@ describe('outfit builder and swaps', () => {
 });
 
 describe('personalTaste learning', () => {
-  const features = new Array(FEATURE_COUNT).fill(0.5).map((x, i) => (i % 2 ? 0.8 : 0.2));
+  const features = Array.from({ length: FEATURE_COUNT }, (_, i) => (i % 2 ? 0.8 : 0.2));
 
   it('starts neutral at exactly 0.5', () => {
     expect(predictTaste(emptyTaste(), features, ['a', 'b'])).toBe(0.5);

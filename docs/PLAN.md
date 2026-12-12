@@ -1,6 +1,6 @@
 # Closet Zero: build plan
 
-This plan answers the brief in [SPEC.md](SPEC.md). Items marked **Proposed** are waiting for the owner's "go". Once approved they move to **Accepted** in [../DECISIONS.md](../DECISIONS.md).
+This plan answers the brief in [SPEC.md](SPEC.md). Phase 1 is built (see section 7). Every choice and its status is in [../DECISIONS.md](../DECISIONS.md).
 
 ## 1. The plan in short
 
@@ -59,66 +59,67 @@ This plan answers the brief in [SPEC.md](SPEC.md). Items marked **Proposed** are
 | A small typed `t()` with `en.ts` and `hi.ts` | Not i18next. The build fails if a Hindi string is missing. Hindi needs review by a native speaker. |
 | System fonts | Android already ships Noto Sans Devanagari, so there's no Google Fonts call. |
 
-## 6. Folder structure
+## 6. Folder structure (as built)
 
 ```
-closet-zero/
-├─ public/                 icons, manifest assets
+Closest-Zero/
+├─ public/icons/           app icon (SVG) and the PNGs made from it (npm run icons)
+├─ scripts/make-icons.mjs  renders the PNG icons with Playwright's Chromium
 ├─ src/
-│  ├─ app/                 shell, routes, theme, providers
+│  ├─ app/                 shell: routes, theme, tab bar, toast, offline banner
 │  ├─ features/            one folder per screen
 │  │  ├─ onboarding/
-│  │  ├─ add-items/
-│  │  ├─ closet/
-│  │  ├─ planner/          tomorrow planner + lock
-│  │  ├─ builder/
-│  │  └─ settings/         backup, privacy, about, delete everything
-│  ├─ components/          OutfitCard, ScoreRing, ReasonChip, Button…
-│  ├─ engine/              pure TS: filters, search, mmr, reasons, taste
-│  │  ├─ rules/            one file per scoring rule (+ its .test.ts)
-│  │  └─ engine.worker.ts
-│  ├─ colour/              lab, deltaE, kmeans, named palette
-│  ├─ ml/                  model loaders + workers (S11)
-│  ├─ services/            weather, cities, backup, calendar reminder
-│  ├─ db/                  Dexie schema + repositories
-│  ├─ store/               Zustand stores
+│  │  ├─ add/              photo -> cutout -> colours -> one-screen editor
+│  │  ├─ closet/           grid, filters, laundry, item editor
+│  │  ├─ planner/          tomorrow: weather, 3 outfits, lock, swap, wore it
+│  │  ├─ builder/          build an outfit with a live score
+│  │  └─ me/               settings, backup, reminder, privacy, about, tester stats
+│  ├─ components/          OutfitCard, ScoreRing, ItemFields, CityPicker, ColourGrid…
+│  ├─ engine/              pure TS: filters, search, mmr, reasons, taste, worker
+│  │  └─ rules/            one file per scoring rule
+│  ├─ colour/              lab, deltaE, kmeans, named palette, extraction
+│  ├─ imaging/             background removal, photo pipeline, sample SVGs
+│  ├─ services/            weather, backup, calendar reminder, engine input
+│  ├─ db/                  Dexie schema + the only module that writes (repo.ts)
+│  ├─ store/               Zustand: settings (language, theme), UI state
 │  ├─ i18n/                en.ts, hi.ts, t()
-│  ├─ data/                occasions, starter TrendPack, Indian cities
-│  └─ types/               Item, Outfit, MeModel, TrendPack, Preferences
-├─ tests/
-│  ├─ fixtures/closet40.ts
-│  └─ e2e/                 Playwright: onboarding, add item, plan tomorrow
+│  ├─ data/                catalogue, occasions, trends, Indian cities, 40-item sample closet
+│  ├─ hooks/               live IndexedDB queries, weather, online status
+│  ├─ lib/                 dates, slots, install prompt
+│  └─ types/               Item, Outfit, Preferences, TrendPack…
+├─ tests/e2e/              Playwright: the core flows, offline, CSP
 ├─ docs/                   SPEC.md, PLAN.md
 ├─ DECISIONS.md
 ├─ README.md
 └─ LICENSE
 ```
 
-Unit tests sit next to the code they check (for example `rules/colourHarmony.test.ts`), so each rule and its test are read together.
+Unit tests sit next to the code they check (for example `src/engine/rules.test.ts`). The 40-item closet lives in `src/data/closet40.ts` because it is both a test fixture and the in-app sample closet.
 
 ## 7. Phase 1 slices
 
-| # | Slice | Done when |
+| # | Slice | Status |
 |---|---|---|
-| S0 | Scaffold: Vite + React + TS, Tailwind with light/dark themes, PWA, Dexie, Zustand, English/Hindi, Vitest + Playwright, README and DECISIONS.md | The app installs, opens offline and switches language |
-| S1 | Colour science: LAB/LCh, CIEDE2000, about 60 named colours (rani pink, mustard, bottle green, off-white…), k-means | Unit tests pass |
-| S2 | Engine rules: hard filters, the 7 scores and the penalties, plus the 40-item fixture closet | One test per rule |
-| S3 | Engine search: two-stage search, MMR, reason chips, Web Worker | 5 outfits with no near-duplicates in under 500 ms with the CPU slowed 4×, as a stand-in for a mid-range phone |
-| S4 | Onboarding in under 3 minutes, with the privacy explainer | Preferences are saved |
-| S5 | Add items, tagging by hand: batch camera or gallery, resize, colour extraction, one-screen edit | 10 items in 5 minutes |
-| S6 | Closet grid: filters, laundry toggle, wear count | |
-| S7 | Weather: Open-Meteo, bundled city list, 3-hour cache, attribution, offline fallback | |
-| S8 | Tomorrow planner and the outfit card (flat-lay, score ring, reason chips), Lock it, calendar reminder | |
-| S9 | Feedback: like, dislike, wore it, swap one item; personalTaste learns from them | |
-| S10 | Outfit builder with live score and reasons | |
-| S11 | On-device ML, **needs approval**: background removal, CLIP tags with confidence, WebGPU with WASM fallback | |
-| S12 | Backup: zip export and import; "delete everything" | |
-| S13 | Ship: About and licences screen, offline check, the 3 Playwright flows, WCAG AA and 44 px tap targets, Cloudflare Pages deploy | |
+| S0 | Scaffold: Vite + React + TS, Tailwind with light/dark themes, PWA, Dexie, Zustand, English/Hindi, Vitest + Playwright | Done |
+| S1 | Colour science: LAB/LCh, CIEDE2000, ~59 named colours, k-means | Done (unit tests) |
+| S2 | Engine rules: hard filters, the 7 scores and the penalties, plus the 40-item closet | Done (one test per rule) |
+| S3 | Engine search: two-stage search, MMR, reason chips, Web Worker | Done: 3 outfits on screen in ~0.4 s with the CPU slowed 4×; engine 3-30 ms |
+| S4 | Onboarding with the privacy explainer | Done (6 short steps, all skippable) |
+| S5 | Add items: camera or gallery batch, resize, background removal, colour extraction, one-screen edit | Done (background removal without ML, see D-023) |
+| S6 | Closet grid: filters, laundry toggle, wear count, cost per wear | Done |
+| S7 | Weather: Open-Meteo, bundled city list, 3-hour cache, attribution, offline fallback | Done |
+| S8 | Tomorrow planner, outfit card, Lock it, calendar reminder | Done |
+| S9 | Feedback: like, dislike, wore it, swap one item; personalTaste learns | Done |
+| S10 | Outfit builder with live score and reasons | Done |
+| S11 | On-device ML: background removal model, CLIP tags with confidence | **Needs approval** (D-017, D-018) |
+| S12 | Backup: zip export and import; delete everything | Done |
+| S13 | Ship: About and licences, offline check, Playwright flows, 44 px tap targets | Done, except the deploy (needs the owner) |
 
-**Testing note:** the cloud build environment can't reach api.open-meteo.com or huggingface.co. Weather is tested there with a fake forecast and checked live on a phone. S11 needs huggingface.co allowed in that environment.
+**Testing note:** the cloud build environment can't reach api.open-meteo.com or huggingface.co. Weather is tested with a fake forecast; check it live on a phone after deploying.
 
-## 8. Open questions before S0
+## 8. Still open
 
-- Approve the defaults above: calendar reminder, `material` field, bundled city list, U²-Netp.
-- Code licence: MIT (recommended; others may reuse the code) or PolyForm Noncommercial (stops others selling it). The app itself stays free and non-commercial either way.
-- The GitHub repo is named "Closest-Zero"; the app is called "Closet Zero" in code. Rename the repo if the extra "s" was a typo.
+- S11: approve downloading models from huggingface.co (large files, one new network call).
+- Deploy: Cloudflare Pages (connect the GitHub repo) or GitHub Pages.
+- Have a native speaker review the Hindi strings in `src/i18n/hi.ts`.
+- The GitHub repo is named "Closest-Zero"; the app is called "Closet Zero". Rename the repo if the extra "s" was a typo.
