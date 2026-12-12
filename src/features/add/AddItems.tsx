@@ -1,16 +1,25 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'wouter';
 import { processPhoto, type ProcessedPhoto } from '../../imaging/process';
+import { featureOn, useMl } from '../../ml/store';
 import { addItem } from '../../db/repo';
 import { subcategoryById } from '../../data/catalog';
 import { colourById } from '../../colour/palette';
 import { useT } from '../../i18n';
 import { newId } from '../../lib/dates';
 import { toast } from '../../store/ui';
-import type { Item } from '../../types/domain';
-import { ItemFields } from '../../components/ItemFields';
-import { Button, PageHeader } from '../../components/ui';
+import type { Item, Pattern } from '../../types/domain';
+import { ItemFields, withSubcategory } from '../../components/ItemFields';
+import { Button, Chip, PageHeader } from '../../components/ui';
 import { Icon } from '../../components/Icon';
+
+/** Use the smart features whose models are already on this phone. */
+async function smartOptions() {
+  const st = useMl.getState();
+  if (!st.checked) await st.refresh();
+  const { have } = useMl.getState();
+  return { cutout: featureOn(have, 'cutout'), tagger: featureOn(have, 'tagger') };
+}
 
 interface Entry {
   file: File;
@@ -18,16 +27,32 @@ interface Entry {
   failed?: boolean;
 }
 
-/** New item with smart defaults from the type the user picked last time. */
+// Above these probabilities the AI's guess is filled in for you (you can still
+// change it). On held-out catalogue photos, type guesses at >= 0.5 were right
+// 82% of the time (below that the top 3 are offered as one-tap chips), and
+// pattern guesses at >= 0.7 were right 28 times out of 32.
+export const TYPE_AUTO = 0.5;
+export const PATTERN_AUTO = 0.7;
+
+/**
+ * New item with smart defaults: the AI's type guess when it is confident,
+ * otherwise the type the user picked last time.
+ */
 export function draftFrom(res: ProcessedPhoto, subId: string): Item {
-  const s = subcategoryById(subId) ?? subcategoryById('tshirt')!;
+  const guess = res.tags?.types[0];
+  const auto = guess && guess.p >= TYPE_AUTO ? subcategoryById(guess.id) : undefined;
+  const s = auto ?? subcategoryById(subId) ?? subcategoryById('tshirt')!;
+  // Never auto-set "embroidery": in testing, the model's most common pattern
+  // mistake was calling plain clothes embroidered.
+  const pg = res.tags?.pattern;
+  const pattern = pg && pg.p >= PATTERN_AUTO && pg.id !== 'embroidery' ? (pg.id as Pattern) : 'solid';
   const grey = colourById('grey')!;
   return {
     id: newId('item'),
     category: s.category,
     subcategory: s.id,
     colours: res.colours.length ? res.colours : [{ name: grey.id, lab: grey.lab, share: 1 }],
-    pattern: 'solid',
+    pattern,
     warmth: s.warmth,
     formality: s.formality,
     fit: s.fit,
@@ -37,7 +62,8 @@ export function draftFrom(res: ProcessedPhoto, subId: string): Item {
     status: 'clean',
     wearCount: 0,
     addedAt: Date.now(),
-    tagConfidence: { cutout: res.cutoutConfidence, category: 0 },
+    embedding: res.embedding,
+    tagConfidence: { cutout: res.cutoutConfidence, category: auto ? guess!.p : 0 },
   };
 }
 
@@ -46,7 +72,7 @@ export function draftFrom(res: ProcessedPhoto, subId: string): Item {
  * Photos are processed one at a time, ahead of the editor, all on the phone.
  */
 export function AddItems() {
-  const { t } = useT();
+  const { t, sub } = useT();
   const [queue, setQueue] = useState<Entry[]>([]);
   const [index, setIndex] = useState(0);
   const [added, setAdded] = useState(0);
@@ -54,6 +80,11 @@ export function AddItems() {
   const [preview, setPreview] = useState<string | null>(null);
   const busy = useRef(false);
   const lastSub = useRef('tshirt');
+  const smartChecked = useMl((s) => s.checked);
+  const smartCutout = useMl((s) => featureOn(s.have, 'cutout'));
+  const smartTagger = useMl((s) => featureOn(s.have, 'tagger'));
+  const refreshSmart = useMl((s) => s.refresh);
+  useEffect(() => void refreshSmart(), [refreshSmart]);
 
   // Process the next unprocessed photo.
   useEffect(() => {
@@ -62,7 +93,9 @@ export function AddItems() {
     if (i < 0) return;
     busy.current = true;
     // Clear the flag before the state update, so the next effect run can start the next photo.
-    processPhoto(queue[i]!.file).then(
+    smartOptions()
+      .then((smart) => processPhoto(queue[i]!.file, smart))
+      .then(
       (result) => {
         busy.current = false;
         setQueue((q) => q.map((e, j) => (j === i ? { ...e, result } : e)));
@@ -160,6 +193,13 @@ export function AddItems() {
               <Icon name="shield" size={18} /> {t('add.privacy')}
             </p>
           </div>
+          {smartChecked && !(smartCutout && smartTagger) && (
+            <Link href="/me" className="flex items-start gap-2 rounded-2xl bg-white p-4 text-sm text-stone-700 ring-1 ring-stone-200 dark:bg-stone-900 dark:text-stone-300 dark:ring-stone-800">
+              <Icon name="sparkle" size={18} className="mt-0.5 shrink-0 text-emerald-700 dark:text-emerald-400" />
+              <span className="flex-1">{t('add.smartHint')}</span>
+              <Icon name="chevron" size={18} className="text-stone-400" />
+            </Link>
+          )}
         </div>
       </>
     );
@@ -176,9 +216,26 @@ export function AddItems() {
           <figure>
             {preview && <img src={preview} alt="" className="mx-auto h-56 w-full rounded-3xl bg-stone-100 object-contain p-2 dark:bg-stone-800" />}
             <figcaption className="mt-2 text-center text-sm text-stone-600 dark:text-stone-400">
-              {current.result.cutoutConfidence > 0 ? t('item.auto', { pct: Math.round(current.result.cutoutConfidence * 100) }) : t('item.noCutout')}
+              {current.result.cutoutConfidence > 0
+                ? t(current.result.cutoutBy === 'ai' ? 'item.autoAi' : 'item.auto', { pct: Math.round(current.result.cutoutConfidence * 100) })
+                : t('item.noCutout')}
             </figcaption>
           </figure>
+          {current.result.tags && (
+            <div>
+              <p className="mb-2 text-sm font-semibold text-stone-700 dark:text-stone-300">{t('add.guess')}</p>
+              <div className="flex flex-wrap gap-2">
+                {current.result.tags.types
+                  .filter((g, k) => k === 0 || g.p >= 0.05)
+                  .slice(0, 3)
+                  .map((g) => (
+                    <Chip key={g.id} selected={draft.subcategory === g.id} onClick={() => setDraft(withSubcategory(draft, g.id))}>
+                      {sub(g.id)} · {Math.round(g.p * 100)}%
+                    </Chip>
+                  ))}
+              </div>
+            </div>
+          )}
           <ItemFields item={draft} onChange={setDraft} />
           <div className="sticky bottom-16 flex gap-2 bg-stone-50 py-3 dark:bg-stone-950">
             <Button variant="ghost" onClick={() => setIndex((i) => i + 1)}>

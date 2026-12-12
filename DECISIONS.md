@@ -1,6 +1,6 @@
 # Decisions
 
-Why each choice was made, in 1-2 lines. **Accepted** decisions come from the brief ([docs/SPEC.md](docs/SPEC.md)), were approved, or were made while building Phase 1. **Needs approval** ones wait for the owner, because they add a large download or a new network call.
+Why each choice was made, in 1-2 lines. **Accepted** decisions come from the brief ([docs/SPEC.md](docs/SPEC.md)), were approved by the owner, or were made while building. Anything that adds a large download or a new network call is asked about first.
 
 ## Architecture
 
@@ -14,13 +14,13 @@ All free and widely used. TypeScript catches data-model mistakes at compile time
 It is unit-tested in Node (`src/engine/*.test.ts`), runs in a Web Worker so the UI never freezes, and can be explained line by line.
 
 **D-004. ML is optional for the engine.** Accepted.
-Models would only add tags and embeddings. Phase 1 runs entirely on tags set by hand plus on-device colour maths, so it works on slow phones and networks.
+Models only help fill in an item's tags when it is added. The engine runs on tags (set by hand or accepted from a suggestion) plus on-device colour maths, so the whole app works on slow phones and with no downloads.
 
 **D-025. Hash routing (`#/closet`).** Accepted.
 Works on any static host with no server rewrite rules, including GitHub Pages in a sub-folder (`BASE_PATH`).
 
 **D-026. A Content-Security-Policy is the code-level privacy proof.** Accepted.
-Production builds only allow network requests to the app itself and `api.open-meteo.com`. An end-to-end test checks that a request to any other host is blocked. Dev mode has no CSP because Vite's hot reload needs inline scripts.
+Production builds only allow network requests to the app itself, `api.open-meteo.com`, and `huggingface.co` plus its CDN `*.hf.co` (for the optional model download, D-017). `script-src` adds `'wasm-unsafe-eval'`, which lets the browser compile the model runtime but still forbids JavaScript `eval`. An end-to-end test checks that another host is blocked even when it answers. Dev mode has no CSP because Vite's hot reload needs inline scripts.
 
 ## Outfit engine
 
@@ -51,8 +51,8 @@ CIELAB distances match how people see colour difference; CIEDE2000 is checked ag
 **D-027. Rules added while checking real suggestions.** Accepted.
 Being over-dressed counts half as much as being under-dressed. Gold is treated as a metallic neutral. Churidar and salwar only go with kurtas. A Nehru jacket goes over kurtas or shirts; only ethnic layers, cardigans or shrugs go over a saree or lehenga; only outerwear goes over a sweater. Loud prints and embroidery are not suggested for interviews. Woollen accessories are dropped in hot weather.
 
-**D-024. Hand-made 8-number style vectors instead of CLIP embeddings.** Accepted.
-Each type has a vector over [formal, ethnic, sporty, minimal, street, festive, relaxed, classic]. Style coherence and goal fit use these; an embedding is used instead if one exists later.
+**D-024. Hand-made 8-number style vectors, even when a CLIP embedding exists.** Accepted.
+Each type has a vector over [formal, ethnic, sporty, minimal, street, festive, relaxed, classic]; style coherence and goal fit always use these. CLIP similarity says two photos look alike (two white shirts), not that two items go together, and its scale differs. The embedding is still stored with the item for later uses such as "you may already own this".
 
 **D-031. The planner re-runs only when the closet, occasion, forecast or preferences change.** Accepted.
 Not on likes, so cards don't jump around under your finger. The learning shows up the next time suggestions are made.
@@ -88,11 +88,20 @@ Removes a network call, so the weather request is the only thing that leaves the
 **D-023. Phase 1 background removal is plain image maths, not ML.** Accepted.
 It reads the border colour and flood-fills the background, then keeps the largest shape. It needs no download and works offline, but only on a plain background (bed, floor, wall); on a busy one it keeps the full photo and says so.
 
-**D-017. Download models once from huggingface.co and cache them.** Needs approval.
-For S11 (better cutouts, automatic tags). Cloudflare Pages won't host files over 25 MiB. Only the model file is downloaded; no user data is sent.
+**D-017. The big model comes from huggingface.co once, pinned and hash-checked; small files ship with the app.** Accepted (approved by the owner).
+Recognition needs CLIP's 85 MB image model, over the 25 MiB file limit of free static hosts, so it is downloaded from a pinned Hugging Face commit when the user taps "Download and turn on", checked against its SHA-256 and kept in Cache Storage. A file that doesn't match is thrown away. The request sends no cookies or referrer, and no user data. The 4.4 MB cut-out model and the 14.2 MB runtime are served by the app itself, so better cut-outs need no third-party request.
 
-**D-018. ML background removal with U²-Netp (Apache-2.0).** Needs approval (with D-017).
-`@imgly/background-removal` is AGPL-3.0 and BRIA RMBG is non-commercial only. U²-Netp is permissive and small.
+**D-018. AI background removal with U²-Netp (Apache-2.0).** Accepted (approved by the owner).
+`@imgly/background-removal` is AGPL-3.0 and BRIA RMBG is non-commercial only. U²-Netp is permissive and small (4.4 MB); preprocessing matches rembg's. Its output is cleaned like the maths cut-out (largest blob only, soft 2 px edge), and if it fails the maths cut-out (D-023) is used.
+
+**D-035. ONNX Runtime Web, WebAssembly only, one thread, loaded only when a smart feature is on.** Accepted.
+It runs both models in a Web Worker that closes after a minute idle, so the 100+ MB of model memory is freed while you plan outfits. One thread because multi-threaded WebAssembly needs cross-origin isolation headers that GitHub Pages can't send. The 14.2 MB `.wasm` is not in the offline precache; it is downloaded with the first feature and kept with the models.
+
+**D-036. Type and pattern recognition: CLIP ViT-B/32 zero-shot, 8-bit model, label text pre-computed.** Accepted.
+The text side (62 types x 3 prompts, 5 patterns) is computed once by `scripts/make-clip-labels.mjs` into a 184 KB table, so only the image model reaches the phone. Measured on 705 held-out catalogue photos (not phone photos, so real use may be lower): right type 67% of the time, in the top 3 89%, right category 93%, about 150 ms per photo on a laptop CPU. The 4-bit model was no more accurate and 3x slower. A label-prior correction lowered accuracy, so it was dropped.
+
+**D-037. Suggestions are filled in only when the model is sure; otherwise they are chips.** Accepted.
+Type is filled in at probability >= 0.5 (right 82% of the time on the test set); below that the top 3 are one-tap chips. Pattern is weaker (54% right on 241 labelled photos), so it is filled in only at >= 0.7 (right 28 of 32 times) and never as "embroidery", the most common mistake on plain clothes. Every field stays editable.
 
 **D-019. No analytics; success metrics from a local "Tester stats" screen.** Accepted.
 Third-party trackers break C2 and the DPDP Act basics. Testers share their numbers by choice, with the Share button.
@@ -115,3 +124,6 @@ The build fails if a Hindi string is missing, and it adds almost nothing to the 
 
 **D-034. End-to-end tests run on the production build in a phone-sized Chromium, with the forecast mocked.** Accepted.
 The service worker and the CSP only exist in production builds. The forecast is faked so tests don't depend on the network or tomorrow's weather.
+
+**D-038. The recognition e2e test runs only when a local copy of the model is given (`CLIP_MODEL`).** Accepted.
+CI should not download 85 MB, and Playwright's request interception crashes on a response that size. The test puts the model into the cache the way a finished download would; the download and its checksum are unit-tested, and the real Hugging Face download was checked once by hand.

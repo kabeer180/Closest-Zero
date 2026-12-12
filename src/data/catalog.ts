@@ -1,9 +1,9 @@
 import type { Category, Fit, Material, Season } from '../types/domain';
 
 /**
- * Style axes for the hand-made style vector. Until an on-device image model
- * is enabled, each item's "embedding" is built from these axes, so style
- * coherence still works with zero downloads.
+ * Style axes for the hand-made style vector. Style coherence always uses
+ * these, so it works with zero downloads and stays explainable (an image
+ * embedding says what looks alike, not what goes together).
  */
 export const STYLE_AXES = ['formal', 'ethnic', 'sporty', 'minimal', 'street', 'festive', 'relaxed', 'classic'] as const;
 export type StyleVector = [number, number, number, number, number, number, number, number];

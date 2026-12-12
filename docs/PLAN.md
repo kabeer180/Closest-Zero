@@ -16,10 +16,10 @@ This plan answers the brief in [SPEC.md](SPEC.md). Phase 1 is built (see section
    - The app also opens straight to Tomorrow after 6 pm.
 2. **Downloading AI models counts as a network call.** The CLIP model is about 90 MB even compressed, and Cloudflare Pages won't host any file over 25 MiB.
    - **Proposed:** download the models once from huggingface.co and cache them. Only the model file comes down; no photos or data go up.
-   - Needs approval (over 5 MB, new network call). Scheduled for slice S11, so everything before it works without models.
+   - Approved by the owner and built in S11 (D-017). Everything else works without models.
 3. **Background-removal licences.** `@imgly/background-removal` is AGPL-3.0, and BRIA RMBG is non-commercial only.
    - **Proposed:** U²-Netp (Apache-2.0, about 5 MB), which does well on clothes against a plain background. BiRefNet-lite (MIT) is better but much bigger, so it could be an optional "HQ" download.
-   - Exact file sizes to be confirmed before adding.
+   - Built in S11: U²-Netp is 4.4 MB and ships with the app (D-018).
 4. **The rain rule needs a material.** "No suede or white canvas shoes in rain" can't work because Item has no material field.
    - **Proposed:** add `material?`: cotton, denim, linen, wool, silk, leather, suede, canvas or synthetic.
 5. **Looking up a city is an extra call.** Turning "Delhi" into coordinates normally needs a geocoding service.
@@ -64,7 +64,10 @@ This plan answers the brief in [SPEC.md](SPEC.md). Phase 1 is built (see section
 ```
 Closest-Zero/
 ├─ public/icons/           app icon (SVG) and the PNGs made from it (npm run icons)
-├─ scripts/make-icons.mjs  renders the PNG icons with Playwright's Chromium
+├─ public/models/          U²-Netp cut-out model (4.4 MB) and its Apache-2.0 licence
+├─ scripts/
+│  ├─ make-icons.mjs       renders the PNG icons with Playwright's Chromium
+│  └─ make-clip-labels.mjs pre-computes CLIP text embeddings for every type and pattern
 ├─ src/
 │  ├─ app/                 shell: routes, theme, tab bar, toast, offline banner
 │  ├─ features/            one folder per screen
@@ -79,15 +82,17 @@ Closest-Zero/
 │  │  └─ rules/            one file per scoring rule
 │  ├─ colour/              lab, deltaE, kmeans, named palette, extraction
 │  ├─ imaging/             background removal, photo pipeline, sample SVGs
+│  ├─ ml/                  optional on-device AI: model registry, hash-checked download,
+│  │                       U²-Net and CLIP pre/post-processing, worker, label table
 │  ├─ services/            weather, backup, calendar reminder, engine input
 │  ├─ db/                  Dexie schema + the only module that writes (repo.ts)
 │  ├─ store/               Zustand: settings (language, theme), UI state
 │  ├─ i18n/                en.ts, hi.ts, t()
 │  ├─ data/                catalogue, occasions, trends, Indian cities, 40-item sample closet
 │  ├─ hooks/               live IndexedDB queries, weather, online status
-│  ├─ lib/                 dates, slots, install prompt
+│  ├─ lib/                 dates, slots, install prompt, byte formatting
 │  └─ types/               Item, Outfit, Preferences, TrendPack…
-├─ tests/e2e/              Playwright: the core flows, offline, CSP
+├─ tests/e2e/              Playwright: the core flows, offline, CSP, smart features
 ├─ docs/                   SPEC.md, PLAN.md
 ├─ DECISIONS.md
 ├─ README.md
@@ -111,15 +116,15 @@ Unit tests sit next to the code they check (for example `src/engine/rules.test.t
 | S8 | Tomorrow planner, outfit card, Lock it, calendar reminder | Done |
 | S9 | Feedback: like, dislike, wore it, swap one item; personalTaste learns | Done |
 | S10 | Outfit builder with live score and reasons | Done |
-| S11 | On-device ML: background removal model, CLIP tags with confidence | **Needs approval** (D-017, D-018) |
+| S11 | On-device ML: background removal model, CLIP tags with confidence | Done, opt-in in Me (D-017, D-018, D-035 to D-037). Type: 67% right, 89% in top 3, on held-out catalogue photos |
 | S12 | Backup: zip export and import; delete everything | Done |
-| S13 | Ship: About and licences, offline check, Playwright flows, 44 px tap targets | Done, except the deploy (needs the owner) |
+| S13 | Ship: About and licences, offline check, Playwright flows, 44 px tap targets | Done. Pushes to `main` deploy to GitHub Pages once Pages is switched on in the repo settings |
 
-**Testing note:** the cloud build environment can't reach api.open-meteo.com or huggingface.co. Weather is tested with a fake forecast; check it live on a phone after deploying.
+**Testing note:** weather is tested with a fake forecast, and the recognition model is tested from a local copy (D-038). The real Hugging Face download was checked once by hand in Chromium. Check both live on a phone after deploying.
 
 ## 8. Still open
 
-- S11: approve downloading models from huggingface.co (large files, one new network call).
-- Deploy: Cloudflare Pages (connect the GitHub repo) or GitHub Pages.
+- Deploy: in the GitHub repo settings, set the default branch to `main` and Pages → Source to "GitHub Actions" (the build can't change repo settings).
+- Measure recognition on real phone photos (the 67% figure is from catalogue photos), and time the smart features on a mid-range Android phone.
 - Have a native speaker review the Hindi strings in `src/i18n/hi.ts`.
 - The GitHub repo is named "Closest-Zero"; the app is called "Closet Zero". Rename the repo if the extra "s" was a typo.

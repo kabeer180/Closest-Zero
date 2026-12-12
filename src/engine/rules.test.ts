@@ -183,12 +183,14 @@ describe('styleCoherence', () => {
     expect(a.score).toBeGreaterThan(b.score);
   });
 
-  it('uses image embeddings instead of style vectors when items have them', () => {
+  it('ignores image embeddings for style: looking alike is not going together', () => {
+    const plain = rig({});
     const items = closet().map((i) =>
       i.id === 'top-white-tee' || i.id === 'bottom-blue-jeans' ? { ...i, embedding: [1, 0, 0] } : i,
     );
     const { ctx } = rig({ items });
-    expect(ctx.sim(ctx.byId.get('top-white-tee')!, ctx.byId.get('bottom-blue-jeans')!)).toBeCloseTo(1);
+    const pair = (c: typeof ctx) => c.sim(c.byId.get('top-white-tee')!, c.byId.get('bottom-blue-jeans')!);
+    expect(pair(ctx)).toBeCloseTo(pair(plain.ctx));
   });
 });
 

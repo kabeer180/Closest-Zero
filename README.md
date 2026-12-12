@@ -2,14 +2,14 @@
 
 A free, private AI stylist and digital wardrobe. Closet Zero turns photos of clothes you already own into ready-to-wear outfits that suit the weather, the occasion and your style, so you can decide tomorrow's outfit in under 60 seconds.
 
-**Status: Phase 1 works.** Onboarding, adding clothes from photos, the closet, tomorrow's planner with weather, explained outfits, feedback that learns, the outfit builder, backup and "delete everything" all run on the phone. Not deployed yet. On-device ML models (S11) are waiting for approval; see [docs/PLAN.md](docs/PLAN.md).
+**Status: Phase 1 works.** Onboarding, adding clothes from photos, the closet, tomorrow's planner with weather, explained outfits, feedback that learns, the outfit builder, backup and "delete everything" all run on the phone. Optional on-device AI (better cut-outs, type and pattern suggestions) can be turned on in Me. Live at https://kabeer180.github.io/Closest-Zero/ once GitHub Pages is switched on (see [Deploying](#deploying-free)).
 
 ## Principles
 
 - **Rs 0 to run:** no paid APIs, servers, databases or domains.
-- **Private by default:** photos and data stay on your phone (IndexedDB). The only request that leaves the phone is your city's coordinates, sent to Open-Meteo for the weather. A Content-Security-Policy in the build blocks every other host.
+- **Private by default:** photos and data stay on your phone (IndexedDB). The only data that leaves the phone is your city's coordinates, sent to Open-Meteo for the weather. If you turn on recognition, its model is downloaded once from huggingface.co; nothing is sent with it. A Content-Security-Policy in the build blocks every other host.
 - **Free forever:** no ads, paywall or affiliate links.
-- **Works offline** after the first load, except the weather.
+- **Works offline** after the first load, except the weather. Smart features work offline once downloaded.
 - **Explainable:** every suggested outfit shows 2-3 short reasons, taken from the scores that produced it.
 - **Respectful:** never comments on weight or body size, and never analyses or alters body, skin or face.
 
@@ -32,12 +32,12 @@ Open the address it prints (usually http://localhost:5173). To open it on your p
 | `npm run dev` | Development server with hot reload |
 | `npm run build` | Type-check, then build the installable app into `dist/` |
 | `npm run preview` | Serve the built app (offline mode and the CSP only exist here) |
-| `npm test` | Unit tests: colour science, background removal, every engine rule, search, services |
+| `npm test` | Unit tests: colour science, background removal, every engine rule, search, services, model pre/post-processing and download checks |
 | `npm run test:e2e` | Builds, then runs the core flows in a phone-sized Chromium |
 | `npm run typecheck` | TypeScript only |
 | `npm run icons` | Re-render the PNG icons from `public/icons/icon.svg` |
 
-The first time you run the end-to-end tests on your own computer, install the browser with `npx playwright install chromium`.
+The first time you run the end-to-end tests on your own computer, install the browser with `npx playwright install chromium`. The recognition test runs only when you point it at a local copy of the 85 MB model: `CLIP_MODEL=/path/to/vision_model_quantized.onnx npm run test:e2e`.
 
 ## Try it in 3 steps
 
@@ -56,6 +56,11 @@ The first time you run the end-to-end tests on your own computer, install the br
 2. In Build, tap a top, a bottom and shoes; the score and reasons update live.
 3. Save it, then tap "Wore it today": its items' wear counts go up.
 
+**Smart features (on-device AI)**
+1. Me → Smart features → "Download and turn on (18.5 MB)" under Better cut-outs. Wait for "On".
+2. Add a photo of a garment on a patterned bedsheet: the caption says "Background removed by on-device AI".
+3. Turn on "Recognise item type" (99.1 MB, Wi-Fi), add another photo: "Looks like" shows the top 3 types, and a confident guess is already selected. Remove frees the space again.
+
 **Privacy and backup**
 1. Me → Export backup: a zip with all your data and photos downloads.
 2. Me → Delete everything: the app returns to the welcome screen with nothing stored.
@@ -66,11 +71,12 @@ The first time you run the end-to-end tests on your own computer, install the br
 It is a static site, so any free static host works. Two options:
 
 - **Cloudflare Pages:** Workers & Pages → Create → Pages → Connect to Git → pick this repo. Build command `npm run build`, output directory `dist`.
-- **GitHub Pages:** build with `BASE_PATH=/Closest-Zero/ npm run build` and publish `dist/`. Hash routing (`#/closet`) means no rewrite rules are needed.
+- **GitHub Pages (set up):** `.github/workflows/pages.yml` builds with `BASE_PATH=/Closest-Zero/` and publishes on every push to `main`. Turn it on once in the repo: Settings → Pages → Source → "GitHub Actions". Hash routing (`#/closet`) means no rewrite rules are needed.
 
 ## How it works, briefly
 
-- **Photos** are resized and saved as WebP on the phone. The background is removed with plain image maths (border colour + flood fill), and the main colours are found with k-means in CIELAB and named with CIEDE2000 (`src/colour`, `src/imaging`).
+- **Photos** are resized and saved as WebP on the phone. The background is removed with plain image maths (border colour + flood fill), or with the U²-Netp model if Better cut-outs is on, and the main colours are found with k-means in CIELAB and named with CIEDE2000 (`src/colour`, `src/imaging`).
+- **Recognition** (optional) runs CLIP's image model in a Web Worker and compares the photo with pre-computed text descriptions of each type and pattern (`src/ml`). On 705 held-out catalogue photos it picked the right type 67% of the time and had it in its top 3 89% of the time; real phone photos may do worse, so it only fills in a type when it is at least 50% sure.
 - **The engine** (`src/engine`) is plain TypeScript in a Web Worker. It filters out what can't be worn (laundry, wrong dress level, suede in the rain…), scores every combination on 7 components (colour harmony, style, occasion, weather, trend, your taste, freshness), subtracts penalties, picks 5 varied outfits with MMR, and turns the top-scoring components into reason chips.
 - **Your taste** is a small logistic regression that starts neutral and learns from likes, dislikes, swaps and what you actually wear.
 - All design choices and the reasons for them are in [DECISIONS.md](DECISIONS.md).
@@ -96,10 +102,13 @@ The code is under the [MIT licence](LICENSE). Shipped to the phone:
 | [fflate](https://github.com/101arrowz/fflate) | MIT | Backup zip |
 | [Tailwind CSS](https://tailwindcss.com/) | MIT | Styling |
 | [Workbox](https://developer.chrome.com/docs/workbox) via vite-plugin-pwa | MIT | Offline support |
+| [ONNX Runtime Web](https://onnxruntime.ai/) | MIT | Runs the optional models (14.2 MB, downloaded with the first smart feature) |
+| [U²-Netp](https://github.com/xuebinqin/U-2-Net), Qin et al. | Apache-2.0 | Better cut-outs (4.4 MB, served by the app; licence in `public/models/`) |
+| [CLIP ViT-B/32](https://github.com/openai/CLIP), OpenAI; ONNX export [Xenova/clip-vit-base-patch32](https://huggingface.co/Xenova/clip-vit-base-patch32) | MIT | Type and pattern suggestions (85 MB, from huggingface.co on request) |
 | Weather data by [Open-Meteo.com](https://open-meteo.com/) | CC BY 4.0 (free API is for non-commercial use) | Tomorrow's forecast |
 
 Build and test tools (not shipped): Vite, TypeScript, Vitest, Playwright, all MIT or Apache-2.0.
 
-Planned for later phases, not in the app yet: U²-Netp (Apache-2.0) for ML cutouts, a CLIP-family model for tags, MediaPipe (Apache-2.0), CatVTON via a public Hugging Face Space (CC BY-NC-SA 4.0), MakeHuman base mesh (CC0). Each needs approval before it is added. The About screen in the app lists the same shipped components.
+Planned for later phases, not in the app yet: MediaPipe (Apache-2.0), CatVTON via a public Hugging Face Space (CC BY-NC-SA 4.0), MakeHuman base mesh (CC0). Each needs approval before it is added. The About screen in the app lists the same shipped components.
 
 The Hindi strings were written for this app and should be reviewed by a native speaker.

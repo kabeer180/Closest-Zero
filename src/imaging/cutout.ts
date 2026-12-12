@@ -156,7 +156,7 @@ function dilate(m: Uint8Array, W: number, H: number): Uint8Array {
 }
 
 /** Keep only the biggest connected blob (the garment), dropping stray bits. */
-function largestComponent(m: Uint8Array, W: number, H: number, queue: Int32Array): Uint8Array {
+export function largestComponent(m: Uint8Array, W: number, H: number, queue: Int32Array): Uint8Array {
   const label = new Int32Array(m.length);
   let next = 1;
   let bestLabel = 0;

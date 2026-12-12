@@ -2,7 +2,7 @@ import { useLocation } from 'wouter';
 import { useT, type MessageKey } from '../../i18n';
 import { PageHeader } from '../../components/ui';
 
-const SECTIONS = ['stored', 'sent', 'never', 'rights'] as const;
+const SECTIONS = ['stored', 'sent', 'models', 'never', 'rights'] as const;
 
 export function Privacy() {
   const { t } = useT();

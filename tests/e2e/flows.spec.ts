@@ -82,17 +82,17 @@ test('Hindi everywhere after one tap', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'शुरू करें' })).toBeVisible();
 });
 
-test('the security policy blocks every host except Open-Meteo (C2)', async ({ page }) => {
+test('the security policy blocks every host except Open-Meteo and the model download (C2)', async ({ page }) => {
+  // Both hosts answer, so a "blocked" result can only come from the policy.
+  for (const host of ['https://example.com/**', 'https://huggingface.co/**'])
+    await page.route(host, (r) => r.fulfill({ body: 'ok', headers: { 'access-control-allow-origin': '*' } }));
   await page.goto('./');
   const csp = await page.locator('meta[http-equiv="Content-Security-Policy"]').getAttribute('content');
-  expect(csp).toContain("connect-src 'self' https://api.open-meteo.com");
-  const result = await page.evaluate(() =>
-    fetch('https://example.com/collect', { method: 'POST', body: 'x' }).then(
-      () => 'sent',
-      () => 'blocked',
-    ),
-  );
-  expect(result).toBe('blocked');
+  expect(csp).toContain("connect-src 'self' https://api.open-meteo.com https://huggingface.co https://*.hf.co");
+  const attempt = (url: string, init?: RequestInit) =>
+    page.evaluate(([u, i]) => fetch(u as string, i as RequestInit).then(() => 'sent', () => 'blocked'), [url, init] as const);
+  expect(await attempt('https://example.com/collect', { method: 'POST', body: 'x' })).toBe('blocked');
+  expect(await attempt('https://huggingface.co/model.onnx')).toBe('sent');
 });
 
 test('export a backup, delete everything, restore it (DPDP)', async ({ page }) => {
@@ -122,6 +122,8 @@ test.describe('offline', () => {
   test.use({ serviceWorkers: 'allow' });
 
   test('works offline after the first load (C4)', async ({ page, context }) => {
+    // Fake forecast for the first load, so the test never waits on the real network.
+    await mockWeather(page);
     await onboard(page, 'sample');
     await expect(page.getByTestId('outfit').first()).toBeVisible();
     await page.evaluate(async () => {

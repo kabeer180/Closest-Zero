@@ -69,3 +69,40 @@ export async function makeShirtPhoto(page: Page): Promise<Buffer> {
   });
   return Buffer.from(bytes);
 }
+
+/** The same navy T-shirt on a busy printed bedsheet, where the no-download cut-out gives up. */
+export async function makeBusyShirtPhoto(page: Page): Promise<Buffer> {
+  const bytes = await page.evaluate(async () => {
+    const c = new OffscreenCanvas(800, 1000);
+    const g = c.getContext('2d')!;
+    g.fillStyle = '#E9D8B4';
+    g.fillRect(0, 0, 800, 1000);
+    // A small floral print: a fixed pseudo-random pattern, so the test is repeatable.
+    let seed = 7;
+    const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+    const inks = ['#C0392B', '#E67E22', '#27AE60', '#8E44AD', '#F1C40F'];
+    for (let i = 0; i < 900; i++) {
+      g.fillStyle = inks[i % inks.length]!;
+      g.beginPath();
+      g.arc(rnd() * 800, rnd() * 1000, 6 + rnd() * 14, 0, Math.PI * 2);
+      g.fill();
+    }
+    g.fillStyle = '#1B2A5C';
+    g.beginPath();
+    g.moveTo(250, 200);
+    g.lineTo(550, 200);
+    g.lineTo(700, 330);
+    g.lineTo(620, 420);
+    g.lineTo(560, 370);
+    g.lineTo(560, 800);
+    g.lineTo(240, 800);
+    g.lineTo(240, 370);
+    g.lineTo(180, 420);
+    g.lineTo(100, 330);
+    g.closePath();
+    g.fill();
+    const blob = await c.convertToBlob({ type: 'image/jpeg', quality: 0.9 });
+    return [...new Uint8Array(await blob.arrayBuffer())];
+  });
+  return Buffer.from(bytes);
+}

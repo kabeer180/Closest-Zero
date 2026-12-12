@@ -1,6 +1,8 @@
 import type { ItemColour } from '../types/domain';
 import { removeBackground } from './cutout';
 import { extractColours } from '../colour/extract';
+import { ml } from '../ml/client';
+import type { TagResult } from '../ml/ml.worker';
 
 // Photo pipeline, all on the phone: resize -> cut out the background ->
 // read colours -> save small WebP files. A 12 MP photo becomes three files
@@ -10,6 +12,7 @@ const PHOTO_MAX = 1024;
 const WORK_MAX = 320; // background removal runs on a small copy: fast on a mid-range phone
 const CUTOUT_MAX = 768;
 const THUMB_MAX = 256;
+const CLIP_WORK_MAX = 448; // twice the model's 224 px input, for a clean downscale
 
 export interface ProcessedPhoto {
   photo: Blob;
@@ -18,6 +21,17 @@ export interface ProcessedPhoto {
   colours: ItemColour[];
   /** 0 if the background could not be removed. */
   cutoutConfidence: number;
+  /** Which method made the cut-out. */
+  cutoutBy: 'ai' | 'auto' | 'none';
+  /** Garment type and pattern guesses, when "Recognise item type" is on. */
+  tags?: Omit<TagResult, 'embedding'>;
+  embedding?: number[];
+}
+
+/** Which optional on-device models to use (only ones already downloaded). */
+export interface SmartOptions {
+  cutout?: boolean;
+  tagger?: boolean;
 }
 
 type Canvas = OffscreenCanvas | HTMLCanvasElement;
@@ -69,7 +83,7 @@ function centreMask(w: number, h: number): Uint8Array {
   return m;
 }
 
-export async function processPhoto(file: Blob): Promise<ProcessedPhoto> {
+export async function processPhoto(file: Blob, smart: SmartOptions = {}): Promise<ProcessedPhoto> {
   const bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' });
   try {
     const { width: W, height: H } = bitmap;
@@ -78,12 +92,16 @@ export async function processPhoto(file: Blob): Promise<ProcessedPhoto> {
 
     const work = drawScaled(bitmap, W, H, WORK_MAX);
     const img = ctx2d(work).getImageData(0, 0, work.width, work.height);
-    const cut = removeBackground(img);
+    // The AI cut-out handles busy backgrounds; the maths one needs a plain
+    // surface but costs no download. If the model fails, fall back quietly.
+    const aiCut = smart.cutout ? await ml.cutout(img).catch(() => null) : null;
+    const cut = aiCut ?? removeBackground(img);
 
     let cutoutCanvas: Canvas;
     let colours: ItemColour[];
     if (cut) {
-      colours = extractColours(img, cut.mask);
+      // Colours come from pixels that are clearly garment, not the soft edge.
+      colours = extractColours(img, cut.mask.map((a) => (a >= 128 ? 255 : 0)));
       // Scale the mask up to cutout size; canvas smoothing softens the edge.
       const maskCanvas = makeCanvas(work.width, work.height);
       const maskData = new ImageData(work.width, work.height);
@@ -111,7 +129,27 @@ export async function processPhoto(file: Blob): Promise<ProcessedPhoto> {
 
     const cutout = await toBlob(cutoutCanvas, 0.85);
     const thumb = await toBlob(drawScaled(cutoutCanvas as CanvasImageSource, cutoutCanvas.width, cutoutCanvas.height, THUMB_MAX), 0.8);
-    return { photo, cutout, thumb, colours, cutoutConfidence: cut?.confidence ?? 0 };
+
+    let tags: ProcessedPhoto['tags'];
+    let embedding: number[] | undefined;
+    if (smart.tagger) {
+      const small = drawScaled(cutoutCanvas as CanvasImageSource, cutoutCanvas.width, cutoutCanvas.height, CLIP_WORK_MAX);
+      const res = await ml.tag(ctx2d(small).getImageData(0, 0, small.width, small.height)).catch(() => null);
+      if (res) {
+        tags = { types: res.types, pattern: res.pattern };
+        embedding = Array.from(res.embedding, (v) => Math.round(v * 1e4) / 1e4);
+      }
+    }
+    return {
+      photo,
+      cutout,
+      thumb,
+      colours,
+      cutoutConfidence: cut?.confidence ?? 0,
+      cutoutBy: !cut ? 'none' : aiCut ? 'ai' : 'auto',
+      tags,
+      embedding,
+    };
   } finally {
     bitmap.close();
   }

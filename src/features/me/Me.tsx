@@ -18,13 +18,10 @@ import { Button, Chip, IconButton, PageHeader, Section, Sheet, Toggle3 } from '.
 import { CityPicker } from '../../components/CityPicker';
 import { ColourGrid, Swatch } from '../../components/ColourGrid';
 import { Icon, type IconName } from '../../components/Icon';
+import { formatBytes } from '../../lib/format';
+import { SmartFeatures } from './SmartFeatures';
 
 const card = 'rounded-2xl bg-white p-4 ring-1 ring-stone-200 dark:bg-stone-900 dark:ring-stone-800';
-
-function formatBytes(n: number): string {
-  if (n < 1024 * 1024) return `${Math.max(1, Math.round(n / 1024))} KB`;
-  return `${(n / 1024 / 1024).toFixed(1)} MB`;
-}
 
 export function Me() {
   const { t, colour } = useT();
@@ -152,6 +149,10 @@ export function Me() {
             </Button>
           </div>
         </div>
+      </Section>
+
+      <Section title={t('smart.title')}>
+        <SmartFeatures className={card} />
       </Section>
 
       <Section title={t('me.reminder')}>

@@ -27,8 +27,6 @@ export interface DerivedItem {
   cool: boolean;
   /** Unit-length style vector (8 axes, see catalog.ts). */
   style: number[];
-  /** Unit-length image embedding, when an on-device model produced one. */
-  embedding?: number[];
   ethnic: number;
   sporty: number;
 }
@@ -78,7 +76,6 @@ export function deriveItem(item: Item, idx: number): DerivedItem {
     warm,
     cool: !neutral && !warm,
     style: normalise(rawStyle),
-    embedding: item.embedding?.length ? normalise(item.embedding) : undefined,
     ethnic: rawStyle[1]!,
     sporty: rawStyle[2]!,
   };

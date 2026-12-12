@@ -69,7 +69,7 @@ export interface EngineContext {
   avoided: Set<string>;
   /** Core keys of outfits worn in the 14 days before `today`. */
   recentCores: Set<string>;
-  /** Cached cosine similarity of two items' style (or embedding) vectors. */
+  /** Cached cosine similarity of two items' style vectors. */
   sim(a: DerivedItem, b: DerivedItem): number;
 }
 
@@ -119,10 +119,10 @@ export function buildContext(input: EngineInput): EngineContext {
     const k = a.idx * n + b.idx;
     const cached = cache[k]!;
     if (!Number.isNaN(cached)) return cached;
-    const v =
-      a.embedding && b.embedding && a.embedding.length === b.embedding.length
-        ? (dot(a.embedding, b.embedding) + 1) / 2 // cosine -1..1 -> 0..1
-        : dot(a.style, b.style); // style vectors are non-negative, so already 0..1
+    // Always the hand-made style vectors, even when an item has a CLIP image
+    // embedding: two photos that look alike (two white shirts) are not two
+    // items that go together, and CLIP cosines live on a different scale.
+    const v = dot(a.style, b.style); // non-negative vectors, so already 0..1
     cache[k] = v;
     cache[b.idx * n + a.idx] = v;
     return v;

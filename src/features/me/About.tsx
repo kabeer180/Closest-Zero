@@ -12,6 +12,9 @@ const LIBRARIES: [string, string][] = [
   ['fflate', 'MIT'],
   ['Tailwind CSS', 'MIT'],
   ['Workbox (via vite-plugin-pwa)', 'MIT'],
+  ['ONNX Runtime Web (smart features)', 'MIT'],
+  ['U²-Netp cut-out model, Qin et al.', 'Apache-2.0'],
+  ['CLIP ViT-B/32 model, OpenAI (ONNX by Xenova)', 'MIT'],
 ];
 
 export function About() {

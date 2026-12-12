@@ -9,14 +9,17 @@ const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 
 
 // Content-Security-Policy for production builds. It is the code-level proof of
 // the privacy promise: the browser refuses any request to a host not listed
-// here, so the app physically cannot send data anywhere except the weather API.
+// here, so the app physically cannot send data anywhere except the weather API
+// and the optional, user-started model download from Hugging Face (huggingface.co
+// redirects to its CDN on *.hf.co). 'wasm-unsafe-eval' lets the browser compile
+// the on-device model runtime; it does not allow eval() of JavaScript.
 // (Dev mode is left without it because Vite's hot reload injects inline scripts.)
 const CSP = [
   "default-src 'self'",
-  "script-src 'self'",
+  "script-src 'self' 'wasm-unsafe-eval'",
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' blob: data:",
-  "connect-src 'self' https://api.open-meteo.com",
+  "connect-src 'self' https://api.open-meteo.com https://huggingface.co https://*.hf.co",
   "worker-src 'self' blob:",
   "manifest-src 'self'",
   "base-uri 'self'",
