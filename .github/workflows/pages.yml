@@ -14,8 +14,10 @@ permissions:
   contents: read
   pages: write
   id-token: write
+# Runs from other branches only get skipped, so they wait in their own
+# group: in a shared one they would cancel a real deploy still waiting to start.
 concurrency:
-  group: pages
+  group: pages-${{ github.ref_name == github.event.repository.default_branch && 'deploy' || 'skip' }}
   cancel-in-progress: false
 jobs:
   build:
