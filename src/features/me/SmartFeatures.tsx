@@ -7,7 +7,8 @@ import { Icon } from '../../components/Icon';
 import { formatBytes } from '../../lib/format';
 import { useOnline } from '../../hooks/data';
 
-const FEATURES: Feature[] = ['cutout', 'tagger'];
+// The Me-Model's pose checker is turned on from its own screen, where it is used.
+const FEATURES: Exclude<Feature, 'body'>[] = ['cutout', 'tagger'];
 
 /**
  * Opt-in on-device AI. Each feature is one download, shown with its size and

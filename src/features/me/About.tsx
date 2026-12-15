@@ -15,6 +15,8 @@ const LIBRARIES: [string, string][] = [
   ['ONNX Runtime Web (smart features)', 'MIT'],
   ['U²-Netp cut-out model, Qin et al.', 'Apache-2.0'],
   ['CLIP ViT-B/32 model, OpenAI (ONNX by Xenova)', 'MIT'],
+  ['MediaPipe Tasks Vision 0.10.35, Google (Me-Model)', 'Apache-2.0'],
+  ['Pose Landmarker lite (BlazePose GHUM 3D), Google', 'Apache-2.0'],
 ];
 
 export function About() {

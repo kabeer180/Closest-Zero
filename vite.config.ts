@@ -71,10 +71,21 @@ export default defineConfig({
       workbox: {
         // Precache the whole app shell so it opens with no network (C4).
         globPatterns: ['**/*.{js,css,html,svg,png,webp,json}'],
+        // The pose checker's loader is only for people who turn the Me-Model on.
+        globIgnores: ['**/vision_wasm_internal*.js'],
         navigateFallback: 'index.html',
         // Weather is cached in IndexedDB by our own code, so the service worker
-        // never caches API responses.
-        runtimeCaching: [],
+        // never caches API responses. The one rule: MediaPipe loads its script
+        // and WebAssembly by URL, so those requests are answered from the model
+        // cache the app filled (and checked) when the Me-Model was turned on,
+        // which keeps the camera checks working offline.
+        runtimeCaching: [
+          {
+            urlPattern: /\/assets\/vision_wasm_internal[^/]*\.(?:js|wasm)$/,
+            handler: 'CacheFirst',
+            options: { cacheName: 'closet-zero-models' },
+          },
+        ],
       },
     }),
   ],

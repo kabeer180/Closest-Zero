@@ -39,6 +39,16 @@ Open the address it prints (usually http://localhost:5173). To open it on your p
 
 The first time you run the end-to-end tests on your own computer, install the browser with `npx playwright install chromium`. The recognition test runs only when you point it at a local copy of the 85 MB model: `CLIP_MODEL=/path/to/vision_model_quantized.onnx npm run test:e2e`.
 
+The Me-Model test uses Chromium's fake camera. Without a video it checks that the camera opens and the pose checker loads; to run the whole capture, make a looping video from a full-body photo and pass it in:
+
+```bash
+python3 scripts/make-fake-camera.py person.jpg person.y4m
+```
+
+```bash
+POSE_VIDEO=$PWD/person.y4m npx playwright test tests/e2e/body.spec.ts
+```
+
 ## Try it in 3 steps
 
 **Tomorrow's outfits**
@@ -71,6 +81,16 @@ The first time you run the end-to-end tests on your own computer, install the br
 2. Check the type and colour, then tap "See what it goes with": you see how many of your items it goes with, how many new 70+ outfits it unlocks, and the top 5 outfits. Change the occasion chip to compare.
 3. Tap "I bought it: add to closet": the closet count goes up by one. If you leave without tapping it, nothing is saved and the photo is gone.
 
+**Me-Model (your photo, for previews)**
+1. Me → Me-Model. Tick both boxes, then "Download the pose checker (16.5 MB) and open the camera". Prop the phone up and step back until your head and feet are in view.
+2. Face the camera and hold still: the photo is taken by itself when the hint turns green. Then turn a little to your left and hold still again.
+3. Check both photos and tap "Save my Me-Model". Me-Model now shows them, with "Delete my Me-Model" underneath.
+
+**Preview on me (offline)**
+1. Make a Me-Model first (above), then go to Tomorrow.
+2. Tap "On me" on any outfit: your clothes' cut-outs are laid over your photo, labelled "Preview, not exact fit". Accessories are listed as "Not shown".
+3. Tap "Turned" to see the side photo, or "Save image". Turn on airplane mode and try again: it still works.
+
 **Privacy and backup**
 1. Me → Export backup: a zip with all your data and photos downloads.
 2. Me → Delete everything: the app returns to the welcome screen with nothing stored.
@@ -81,7 +101,7 @@ The first time you run the end-to-end tests on your own computer, install the br
 It is a static site, so any free static host works. Two options:
 
 - **Cloudflare Pages:** Workers & Pages → Create → Pages → Connect to Git → pick this repo. Build command `npm run build`, output directory `dist`.
-- **GitHub Pages (set up):** `.github/workflows/pages.yml` builds with `BASE_PATH=/Closest-Zero/` and publishes on every push to `main`. Turn it on once in the repo: Settings → Pages → Source → "GitHub Actions". Hash routing (`#/closet`) means no rewrite rules are needed.
+- **GitHub Pages (set up):** `.github/workflows/pages.yml` builds with `BASE_PATH=/Closest-Zero/` and publishes on every push to the repo's default branch. Turn it on once in the repo: Settings → Pages → Source → "GitHub Actions". Hash routing (`#/closet`) means no rewrite rules are needed.
 
 ## How it works, briefly
 
@@ -115,10 +135,12 @@ The code is under the [MIT licence](LICENSE). Shipped to the phone:
 | [ONNX Runtime Web](https://onnxruntime.ai/) | MIT | Runs the optional models (14.2 MB, downloaded with the first smart feature) |
 | [U²-Netp](https://github.com/xuebinqin/U-2-Net), Qin et al. | Apache-2.0 | Better cut-outs (4.4 MB, served by the app; licence in `public/models/`) |
 | [CLIP ViT-B/32](https://github.com/openai/CLIP), OpenAI; ONNX export [Xenova/clip-vit-base-patch32](https://huggingface.co/Xenova/clip-vit-base-patch32) | MIT | Type and pattern suggestions (85 MB, from huggingface.co on request) |
+| [MediaPipe Tasks Vision](https://github.com/google-ai-edge/mediapipe) 0.10.35, Google | Apache-2.0 | Pose checks for the Me-Model (11.5 MB, served by the app, downloaded when you start a Me-Model) |
+| [Pose Landmarker lite](https://ai.google.dev/edge/mediapipe/solutions/vision/pose_landmarker) (BlazePose GHUM 3D), Google | Apache-2.0 | Finds shoulders, hips, knees and feet in the Me-Model photo (5.8 MB, served by the app; licence in `public/models/`) |
 | Weather data by [Open-Meteo.com](https://open-meteo.com/) | CC BY 4.0 (free API is for non-commercial use) | Tomorrow's forecast |
 
 Build and test tools (not shipped): Vite, TypeScript, Vitest, Playwright, all MIT or Apache-2.0.
 
-Planned for later phases, not in the app yet: MediaPipe (Apache-2.0), CatVTON via a public Hugging Face Space (CC BY-NC-SA 4.0), MakeHuman base mesh (CC0). Each needs approval before it is added. The About screen in the app lists the same shipped components.
+Not used: CatVTON photo try-on (it would send your photo to a third-party server, D-048) and the MakeHuman base mesh. The About screen in the app lists the same shipped components.
 
 The Hindi strings were written for this app and should be reviewed by a native speaker.

@@ -1,9 +1,12 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import type { Item, Reason } from '../types/domain';
 import type { OutfitSlots } from '../engine/types';
 import { ItemImage } from './ItemImage';
 import { ScoreRing } from './ui';
+import { Icon } from './Icon';
 import { useT } from '../i18n';
+import { garmentKind } from '../body/warp';
+import { PreviewSheet, useHasBody } from '../features/body/PreviewSheet';
 
 /**
  * The hero of the app: the outfit as a flat-lay of cutouts, the score as a
@@ -26,13 +29,17 @@ export function OutfitCard({
   header?: ReactNode;
   children?: ReactNode;
 }) {
-  const { reason } = useT();
+  const { reason, t } = useT();
+  const hasBody = useHasBody();
+  const [preview, setPreview] = useState(false);
   const get = (id?: string) => (id ? items.get(id) : undefined);
   const upper = get(slots.upper);
   const bottom = get(slots.bottom);
   const layer = get(slots.layer);
   const shoes = get(slots.footwear);
   const acc = get(slots.accessory);
+  const worn = [upper, bottom, layer, shoes, acc].filter((i): i is Item => !!i);
+  const canPreview = hasBody && worn.some((i) => garmentKind(i));
 
   // Grid areas change with what's in the outfit, so the flat-lay stays balanced.
   const side = layer ? 'layer' : acc ? 'acc' : 'shoes';
@@ -66,7 +73,18 @@ export function OutfitCard({
             <ScoreRing score={score} size={46} />
           </div>
         )}
+        {canPreview && (
+          <button
+            type="button"
+            onClick={() => setPreview(true)}
+            className="absolute top-2 right-2 inline-flex min-h-11 items-center gap-1 rounded-full bg-white/90 px-3 text-sm font-semibold text-emerald-900 shadow dark:bg-stone-900/90 dark:text-emerald-200"
+          >
+            <Icon name="body" size={18} />
+            {t('preview.open')}
+          </button>
+        )}
       </div>
+      {preview && <PreviewSheet open onClose={() => setPreview(false)} items={worn} />}
       <div className="px-3 pt-3">
         {warnings && warnings.length > 0 && (
           <ul className="mb-2 space-y-1">

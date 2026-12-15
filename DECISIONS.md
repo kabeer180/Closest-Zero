@@ -74,6 +74,26 @@ It is processed on the phone and held in a JavaScript Map until you leave the sc
 **D-043. Remix doesn't show the same look twice.** Accepted.
 Each occasion is searched on its own, and the best college look is often the best date look too. Each section starts on the first look not already shown above it; "Another" steps through the rest.
 
+## Phase 2: Me-Model and instant preview
+
+**D-044. MediaPipe Tasks Vision pinned to 0.10.35, served by the app.** Accepted (owner approved MediaPipe).
+Versions 1.0 and later send usage logs to a Google server (odml.pa.googleapis.com) once a minute: the task, the operating system, the version and timings. No images, but it is still a third-party call the user never asked for (C2), and our security policy would block it anyway. 0.10.35 has no such code, and its WebAssembly is smaller (11.2 MB against 14.8 MB). The runtime and the 5.8 MB Pose Landmarker lite model (Apache-2.0) are served from this app's own address, hash-checked and kept in the same Cache Storage as the other models, so pose checks make no request to anyone else and work offline. The download (16.5 MB) only happens when you start a Me-Model.
+
+**D-045. The Me-Model is camera-only, with a "turn a little to your left" step.** Accepted.
+The brief asks that only the phone's owner can make one. There is no "choose a photo" button, so a picture of someone else can't be dropped in, and the second photo needs a live turn, which a printed photo or screen can't do. It is not a security boundary (someone could stand a friend in front of the camera), and the screen says the Me-Model is for your own body only. The photo is taken by itself after you hold still for 1.5 s, so you don't need a second person or a timer.
+
+**D-046. Pose checks are relative to your own body.** Accepted.
+Shoulder width divided by torso length is about 0.77 in textbooks but measured 0.62 on a real person, so a fixed "facing the camera" threshold failed for some bodies. Facing is judged from where the nose sits between the shoulders (within 8% of shoulder width), and the turn from your own front photo: the shoulders must look at least 20% narrower than they did, and the nose must move towards your left. No number about your body is shown, stored for its own sake or judged (C6); the joint positions are kept only to place clothes.
+
+**D-047. The instant preview moves each cut-out with a 3-point affine transform.** Accepted.
+Each garment's flat-lay cut-out is mapped from three of its own points (both shoulder seams and the hem centre for tops; waist and hem for each trouser leg) onto the matching joints in the photo. It is a plain canvas transform, so it runs in a few milliseconds offline on any phone. It doesn't drape or fold cloth, so every image says "Preview, not exact fit" in the picture itself, and the photo underneath is never changed: no reshaping, smoothing, skin or face edits (C6). Accessories and items without a cut-out are listed as "Not shown". Cut-outs are first drawn onto a canvas of fixed size, because browsers give a viewBox-only SVG (the sample closet) a made-up size.
+
+**D-048. CatVTON photo try-on is not built.** Accepted (owner agreed).
+It would send your photo to a third-party Hugging Face Space whose logging and training use we can't check, and hosting our own needs a paid account (C1, C2). The instant preview covers "how does this outfit look on me" without anything leaving the phone.
+
+**D-049. The Me-Model is never in backups, and the preview can only be saved.** Accepted.
+Backups are zips people move around and share, so body photos stay out of them; "Delete my Me-Model" and "Delete everything" remove them. The preview has "Save image" but no share button, so a body photo is never one tap from leaving the phone.
+
 ## Data
 
 **D-012. Add `material?` to Item.** Accepted.

@@ -155,6 +155,12 @@ export function Me() {
         <SmartFeatures className={card} />
       </Section>
 
+      <Section>
+        <nav className={`${card} p-0`}>
+          <NavRow href="/me-model" icon="body" label={t('me.body')} hint={t('me.bodyHint')} />
+        </nav>
+      </Section>
+
       <Section title={t('me.reminder')}>
         <div className={`${card} space-y-3`}>
           <label className="flex items-center justify-between gap-3">
@@ -278,11 +284,14 @@ function Sub({ label, children }: { label: string; children: React.ReactNode }) 
   );
 }
 
-function NavRow({ href, icon, label }: { href: string; icon: IconName; label: string }) {
+function NavRow({ href, icon, label, hint }: { href: string; icon: IconName; label: string; hint?: string }) {
   return (
     <Link href={href} className="flex min-h-14 items-center gap-3 px-4 font-medium">
       <Icon name={icon} className="text-stone-500" />
-      <span className="flex-1">{label}</span>
+      <span className="flex-1">
+        {label}
+        {hint && <span className="block text-sm font-normal text-stone-600 dark:text-stone-400">{hint}</span>}
+      </span>
       <Icon name="chevron" size={18} className="text-stone-400" />
     </Link>
   );

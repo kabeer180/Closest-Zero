@@ -32,7 +32,7 @@ export async function downloadModel(m: ModelInfo, onProgress?: (fraction: number
   }
   if (got !== m.bytes || (await sha256Hex(bytes)) !== m.sha256) throw new Error('checksum-mismatch');
   const cache = await caches.open(MODEL_CACHE);
-  await cache.put(m.url, new Response(bytes, { headers: { 'content-type': 'application/octet-stream' } }));
+  await cache.put(m.url, new Response(bytes, { headers: { 'content-type': m.type ?? 'application/octet-stream' } }));
 }
 
 export async function loadModelBytes(m: ModelInfo): Promise<Uint8Array | null> {

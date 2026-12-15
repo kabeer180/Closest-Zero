@@ -1,5 +1,7 @@
 import Dexie, { type Table } from 'dexie';
 import type { DayPlan, FeedbackEvent, Item, Outfit } from '../types/domain';
+import type { Pt } from '../body/landmarks';
+import type { View } from '../body/checks';
 
 export interface ImageRow {
   /** `<itemId>:photo`, `<itemId>:cutout` or `<itemId>:thumb`. */
@@ -20,6 +22,21 @@ export interface WeatherRow {
   data: unknown;
 }
 
+/**
+ * One Me-Model photo: the person facing the camera, or turned a little to
+ * their left. Taken with the in-app camera only, kept only on this phone and
+ * never put in backups.
+ */
+export interface BodyRow {
+  view: View;
+  photo: Blob;
+  width: number;
+  height: number;
+  /** The 33 MediaPipe landmarks found in this photo, 0-1 of its width and height. */
+  landmarks: Pt[];
+  takenAt: number;
+}
+
 export type ImageKind = 'photo' | 'cutout' | 'thumb';
 export const imageKey = (itemId: string, kind: ImageKind) => `${itemId}:${kind}`;
 
@@ -35,6 +52,7 @@ export class ClosetDB extends Dexie {
   feedback!: Table<FeedbackEvent, number>;
   kv!: Table<KvRow, string>;
   weather!: Table<WeatherRow, string>;
+  body!: Table<BodyRow, View>;
 
   constructor(name = 'closet-zero') {
     super(name);
@@ -47,9 +65,12 @@ export class ClosetDB extends Dexie {
       kv: 'key',
       weather: 'key',
     });
+    // v2: the Me-Model (Phase 2). Adding a table needs no data migration.
+    this.version(2).stores({ body: 'view' });
   }
 }
 
 export const db = new ClosetDB();
 
-export const ALL_TABLES = ['items', 'images', 'outfits', 'dayPlans', 'feedback', 'kv', 'weather'] as const;
+/** Every table: "delete everything" and "import backup" clear them all (backups never hold the Me-Model). */
+export const ALL_TABLES = ['items', 'images', 'outfits', 'dayPlans', 'feedback', 'kv', 'weather', 'body'] as const;
