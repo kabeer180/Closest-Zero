@@ -1,10 +1,14 @@
 # Publish the app to GitHub Pages (free for public repositories) on every
-# push to main. Served at https://<user>.github.io/<repo>/, so the build
-# uses the repo name as its base path; hash routing needs no rewrites.
+# push to the repo's default branch. Served at https://<user>.github.io/<repo>/,
+# so the build uses the repo name as its base path; hash routing needs no rewrites.
+#
+# GitHub only lets the default branch deploy to Pages. Pushes to other listed
+# branches are skipped (not failed), so switching the default branch to main
+# in Settings is all it takes to deploy from main.
 name: Deploy to GitHub Pages
 on:
   push:
-    branches: [main]
+    branches: [main, 'claude/**']
   workflow_dispatch:
 permissions:
   contents: read
@@ -15,6 +19,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   build:
+    if: github.ref_name == github.event.repository.default_branch
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
