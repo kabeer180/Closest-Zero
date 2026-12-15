@@ -14,6 +14,7 @@ import { Privacy } from '../features/me/Privacy';
 import { About } from '../features/me/About';
 import { StatsPage } from '../features/me/Stats';
 import { Remix } from '../features/remix/Remix';
+import { Gaps } from '../features/gaps/Gaps';
 import { MeModel } from '../features/body/MeModel';
 import { Check } from '../features/check/Check';
 import { TabBar } from './TabBar';
@@ -69,6 +70,7 @@ export function App() {
               <Route path="/stats" component={StatsPage} />
               <Route path="/check" component={Check} />
               <Route path="/me-model" component={MeModel} />
+              <Route path="/gaps" component={Gaps} />
               <Route path="/remix/:id">{(p) => <Remix id={decodeURIComponent(p.id)} />}</Route>
               <Route>
                 <Planner />

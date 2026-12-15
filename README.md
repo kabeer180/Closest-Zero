@@ -81,6 +81,11 @@ POSE_VIDEO=$PWD/person.y4m npx playwright test tests/e2e/body.spec.ts
 2. Check the type and colour, then tap "See what it goes with": you see how many of your items it goes with, how many new 70+ outfits it unlocks, and the top 5 outfits. Change the occasion chip to compare.
 3. Tap "I bought it: add to closet": the closet count goes up by one. If you leave without tapping it, nothing is saved and the photo is gone.
 
+**Closet gaps (what to buy next)**
+1. Build → "Closet gaps".
+2. See the one basic that would add the most outfits scoring 70+ for your usual occasion, how many of your items it goes with, and an example outfit with reasons.
+3. Tap another row to see its example, or another occasion chip to compare. Layers are listed separately under "For cooler days".
+
 **Me-Model (your photo, for previews)**
 1. Me → Me-Model. Tick both boxes, then "Download the pose checker (16.5 MB) and open the camera". Prop the phone up and step back until your head and feet are in view.
 2. Face the camera and hold still: the photo is taken by itself when the hint turns green. Then turn a little to your left and hold still again.

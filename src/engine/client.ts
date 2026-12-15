@@ -1,5 +1,7 @@
 import type { EngineInput, EngineResult, OutfitSlots, ScoredOutfit, Slot } from './types';
 import type { AnchorResult, BuilderResult } from './search';
+import type { GapsResult } from './gaps';
+import type { Item } from '../types/domain';
 import type { EngineMethod } from './engine.worker';
 
 // Small promise wrapper around the engine Web Worker. Falls back to running
@@ -30,7 +32,7 @@ function getWorker(): Worker | null {
 async function call<T>(method: EngineMethod, ...args: unknown[]): Promise<T> {
   const w = getWorker();
   if (!w) {
-    const mod = await import('./search');
+    const mod = { ...(await import('./search')), ...(await import('./gaps')) };
     return (mod[method] as (...a: unknown[]) => T)(...args);
   }
   const id = nextId++;
@@ -45,4 +47,5 @@ export const engine = {
   score: (input: EngineInput, itemIds: string[]) => call<BuilderResult>('scoreOutfit', input, itemIds),
   swaps: (input: EngineInput, slots: OutfitSlots, slot: Slot) => call<ScoredOutfit[]>('rankSwaps', input, slots, slot),
   around: (input: EngineInput, anchorId: string, count = 5) => call<AnchorResult>('outfitsWith', input, anchorId, count),
+  gaps: (input: EngineInput, candidates: Item[]) => call<GapsResult>('closetGaps', input, candidates),
 };

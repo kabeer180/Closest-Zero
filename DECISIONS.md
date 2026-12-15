@@ -94,6 +94,17 @@ It would send your photo to a third-party Hugging Face Space whose logging and t
 **D-049. The Me-Model is never in backups, and the preview can only be saved.** Accepted.
 Backups are zips people move around and share, so body photos stay out of them; "Delete my Me-Model" and "Delete everything" remove them. The preview has "Save image" but no share button, so a body photo is never one tap from leaving the phone.
 
+## Phase 3: closet gaps and friend polls
+
+**D-050. Closet gaps tries 46 plain basics, one at a time, with the planner's own engine.** Accepted.
+Each basic (white shirt, black sneakers, beige chinos, a kurta…) is added to the closet on its own and run through the anchor search from D-039, and its outfits scoring 70+ are counted (D-041). So "+55 new outfits" means 55 outfits the planner could really suggest, and the example outfit has its 2-3 reasons (C5). Basics you already own (same type, CIEDE2000 10 or less) are skipped. It takes about 100 ms on the 40-item sample, in the Web Worker. Plain colours only, no brands, no prices and no shop links (C3).
+
+**D-051. Layers are ranked on their own.** Accepted.
+A jacket goes over outfits you can already make, so it "adds" hundreds (an overshirt: 339 on the sample) and would always win. Tops, bottoms, one-pieces and shoes are ranked together; layers get a separate "For cooler days" list that says "layers over N outfits".
+
+**D-052. Suggestions stay within the kinds of clothes you already wear.** Accepted.
+The app never asks or guesses gender. Some basics only appear if the closet already has a related type: heels, flats, palazzos, skirts and short kurtis need a dress, skirt, saree, blouse or similar; a Nehru jacket needs a kurta; kolhapuris, mojaris and a churidar need some Indian wear. Everything else is suggested to everyone.
+
 ## Data
 
 **D-012. Add `material?` to Item.** Accepted.

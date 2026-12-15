@@ -132,7 +132,14 @@ Unit tests sit next to the code they check (for example `src/engine/rules.test.t
 | P2-3 | Instant offline preview on pose landmarks | Done. "On me" on any outfit card once you have a Me-Model (D-047, D-049) |
 | P2-2 | Photo try-on with CatVTON | Not built: the photo would go to a third-party Hugging Face Space whose logging and training use we can't check (D-048) |
 
-## 9. Still open
+## 9. Phase 3 slices
+
+| # | Item from the brief | Status |
+|---|---|---|
+| P3-2 | Closet gaps: the one item that unlocks the most new outfits | Done. Build → "Closet gaps" (D-050, D-051, D-052) |
+| P3-6 | Share two outfits with friends to vote | In progress |
+
+## 10. Still open
 
 - Deploy: in the GitHub repo settings, set the default branch to `main` and Pages → Source to "GitHub Actions" (the build can't change repo settings).
 - Measure recognition on real phone photos (the 67% figure is from catalogue photos), and time the smart features on a mid-range Android phone.

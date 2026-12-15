@@ -1,8 +1,9 @@
 // Runs the engine off the main thread so scrolling and taps never freeze,
 // even on a 4 GB phone with a big closet.
 import { suggestOutfits, scoreOutfit, rankSwaps, outfitsWith } from './search';
+import { closetGaps } from './gaps';
 
-const METHODS = { suggestOutfits, scoreOutfit, rankSwaps, outfitsWith } as const;
+const METHODS = { suggestOutfits, scoreOutfit, rankSwaps, outfitsWith, closetGaps } as const;
 export type EngineMethod = keyof typeof METHODS;
 
 self.onmessage = (e: MessageEvent<{ id: number; method: EngineMethod; args: unknown[] }>) => {
