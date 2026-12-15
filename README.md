@@ -86,6 +86,11 @@ POSE_VIDEO=$PWD/person.y4m npx playwright test tests/e2e/body.spec.ts
 2. See the one basic that would add the most outfits scoring 70+ for your usual occasion, how many of your items it goes with, and an example outfit with reasons.
 3. Tap another row to see its example, or another occasion chip to compare. Layers are listed separately under "For cooler days".
 
+**Ask friends: A or B?**
+1. On Tomorrow, scroll below the outfits and tap "Ask friends: A or B?".
+2. Two looks are picked (tap another to swap one in). The picture shows just the clothes, labelled A and B.
+3. Tap Share and send it on WhatsApp (or "Save image"). When friends reply, tap "A won" or "B won": it counts as a like.
+
 **Me-Model (your photo, for previews)**
 1. Me → Me-Model. Tick both boxes, then "Download the pose checker (16.5 MB) and open the camera". Prop the phone up and step back until your head and feet are in view.
 2. Face the camera and hold still: the photo is taken by itself when the hint turns green. Then turn a little to your left and hold still again.

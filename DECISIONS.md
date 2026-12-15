@@ -105,6 +105,9 @@ A jacket goes over outfits you can already make, so it "adds" hundreds (an overs
 **D-052. Suggestions stay within the kinds of clothes you already wear.** Accepted.
 The app never asks or guesses gender. Some basics only appear if the closet already has a related type: heels, flats, palazzos, skirts and short kurtis need a dress, skirt, saree, blouse or similar; a Nehru jacket needs a kurta; kolhapuris, mojaris and a churidar need some Indian wear. Everything else is suggested to everyone.
 
+**D-053. The friend poll is a picture shared through the phone's share sheet, with no server.** Accepted.
+"Ask friends: A or B?" on Tomorrow draws two outfits' cut-outs side by side, labelled A and B, as a 1080 x 700 PNG, and hands it to the Web Share API (WhatsApp, Instagram or any app you choose). Friends simply reply; a voting page would need a server (C1) and would send outfits to it (C2). When you tap "A won" or "B won" it counts as a like for that outfit, so suggestions learn from friends too. The picture holds only the clothes: never the Me-Model, a score or your name. Phones that can't share files get "Save image" instead. The image is drawn as soon as the pair is picked, because browsers only open the share sheet straight after a tap.
+
 ## Data
 
 **D-012. Add `material?` to Item.** Accepted.

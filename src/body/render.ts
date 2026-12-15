@@ -66,16 +66,22 @@ function findBox(c: HTMLCanvasElement): Box | null {
   return b && { x: b.x / k, y: b.y / k, w: b.w / k, h: b.h / k };
 }
 
+/** An item's cut-out as plain pixels, and where the garment is inside it; null if it has none. */
+export async function loadCutout(item: Item): Promise<{ img: HTMLCanvasElement; box: Box } | null> {
+  const blob = await cutoutBlob(item.id);
+  const pic = blob ? await loadImage(blob).catch(() => null) : null;
+  const img = pic && rasterise(pic);
+  const box = img && findBox(img);
+  return img && box ? { img, box } : null;
+}
+
 /** Load the garments of an outfit; items that can't be placed come back in `skipped`. */
 export async function loadGarments(items: Item[]): Promise<{ garments: Garment[]; skipped: Item[] }> {
   const garments: Garment[] = [];
   const skipped: Item[] = [];
   for (const item of items) {
-    const blob = garmentKind(item) ? await cutoutBlob(item.id) : undefined;
-    const pic = blob ? await loadImage(blob).catch(() => null) : null;
-    const img = pic && rasterise(pic);
-    const box = img && findBox(img);
-    if (img && box) garments.push({ item, img, box });
+    const c = garmentKind(item) ? await loadCutout(item) : null;
+    if (c) garments.push({ item, ...c });
     else skipped.push(item);
   }
   return { garments, skipped };

@@ -16,6 +16,7 @@ import type { EngineInput, EngineResult, ScoredOutfit } from '../../engine/types
 import type { DayPlan, OccasionId, Outfit } from '../../types/domain';
 import { OCCASIONS } from '../../data/occasions';
 import { OutfitCard } from '../../components/OutfitCard';
+import { PollSheet } from './PollSheet';
 import { Button, Chip, EmptyState, PageHeader } from '../../components/ui';
 import { Icon } from '../../components/Icon';
 import { WeatherBar } from './WeatherBar';
@@ -41,6 +42,7 @@ export function Planner() {
   const [shown, setShown] = useState(3);
   const [votes, setVotes] = useState<Record<number, Vote>>({});
   const [swapIndex, setSwapIndex] = useState<number | null>(null);
+  const [polling, setPolling] = useState(false);
   const inputRef = useRef<EngineInput | null>(null);
   const openedAt = useRef(Date.now());
 
@@ -79,12 +81,13 @@ export function Planner() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [itemsSig, occasion, weatherSig, prefsSig, tomorrow]);
 
-  const vote = async (i: number, kind: Vote) => {
+  /** `quiet`: the caller shows its own message (the friend poll). */
+  const vote = async (i: number, kind: Vote, quiet = false) => {
     const o = outfits[i];
     if (!o || votes[i] === kind) return;
     setVotes((v) => ({ ...v, [i]: kind }));
     await giveFeedback(kind, o.itemIds, o.features, occasion);
-    toast(t(kind === 'like' ? 'plan.thanksLike' : 'plan.thanksDislike'));
+    if (!quiet) toast(t(kind === 'like' ? 'plan.thanksLike' : 'plan.thanksDislike'));
   };
 
   const lock = async (i: number) => {
@@ -230,13 +233,18 @@ export function Planner() {
                   </li>
                 ))}
               </ol>
-              {shown < outfits.length && (
-                <div className="px-4 pt-4">
+              <div className="space-y-2 px-4 pt-4">
+                {shown < outfits.length && (
                   <Button variant="secondary" className="w-full" onClick={() => setShown(outfits.length)}>
                     {t('plan.more')}
                   </Button>
-                </div>
-              )}
+                )}
+                {outfits.length >= 2 && (
+                  <Button variant="secondary" className="w-full" icon="share" onClick={() => setPolling(true)}>
+                    {t('poll.open')}
+                  </Button>
+                )}
+              </div>
               <p className="px-4 pt-4 text-center text-xs text-stone-500 dark:text-stone-400">
                 {t('plan.engineTime', { n: result.stats.combinations.toLocaleString(lang === 'hi' ? 'hi-IN' : 'en-IN'), ms: Math.max(1, Math.round(result.stats.ms)) })}
               </p>
@@ -244,6 +252,8 @@ export function Planner() {
           )}
         </>
       )}
+
+      <PollSheet open={polling} onClose={() => setPolling(false)} outfits={outfits} items={itemMap} occasion={occasion} onPicked={(i) => void vote(i, 'like', true)} />
 
       <SwapSheet
         outfit={swapIndex === null ? null : (outfits[swapIndex] ?? null)}

@@ -6,6 +6,7 @@ import { ScoreRing } from './ui';
 import { Icon } from './Icon';
 import { useT } from '../i18n';
 import { garmentKind } from '../body/warp';
+import { COLS, ROWS, flatlayCss } from '../lib/flatlay';
 import { PreviewSheet, useHasBody } from '../features/body/PreviewSheet';
 
 /**
@@ -42,10 +43,7 @@ export function OutfitCard({
   const canPreview = hasBody && worn.some((i) => garmentKind(i));
 
   // Grid areas change with what's in the outfit, so the flat-lay stays balanced.
-  const side = layer ? 'layer' : acc ? 'acc' : 'shoes';
-  const areas = bottom
-    ? `"upper upper ${side}" "bottom bottom ${layer && acc ? 'acc' : layer ? 'layer' : side}" "bottom bottom shoes"`
-    : `"upper upper ${side}" "upper upper ${layer && acc ? 'acc' : side}" "upper upper shoes"`;
+  const areas = flatlayCss({ bottom: bottom?.id, layer: layer?.id, accessory: acc?.id });
 
   const cell = (item: Item | undefined, area: string, kind: 'cutout' | 'thumb' = 'cutout') =>
     item && (
@@ -60,7 +58,7 @@ export function OutfitCard({
       <div className="relative">
         <div
           className="flatlay grid aspect-[5/4] gap-1 bg-gradient-to-br from-stone-100 to-stone-200/60 p-3 dark:from-stone-800 dark:to-stone-900"
-          style={{ gridTemplateColumns: '1fr 1fr 0.9fr', gridTemplateRows: '1fr 1fr 0.8fr', gridTemplateAreas: areas }}
+          style={{ gridTemplateColumns: COLS.map((c) => `${c}fr`).join(' '), gridTemplateRows: ROWS.map((r) => `${r}fr`).join(' '), gridTemplateAreas: areas }}
         >
           {cell(upper, 'upper')}
           {cell(bottom, 'bottom')}

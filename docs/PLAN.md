@@ -137,7 +137,7 @@ Unit tests sit next to the code they check (for example `src/engine/rules.test.t
 | # | Item from the brief | Status |
 |---|---|---|
 | P3-2 | Closet gaps: the one item that unlocks the most new outfits | Done. Build → "Closet gaps" (D-050, D-051, D-052) |
-| P3-6 | Share two outfits with friends to vote | In progress |
+| P3-6 | Friend poll: share 2 outfits through the Web Share API, no backend | Done. Tomorrow → "Ask friends: A or B?" (D-053) |
 
 ## 10. Still open
 
