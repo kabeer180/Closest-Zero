@@ -141,7 +141,9 @@ Unit tests sit next to the code they check (for example `src/engine/rules.test.t
 
 ## 10. Still open
 
-- Deploy: in the GitHub repo settings, set the default branch to `main` and Pages → Source to "GitHub Actions" (the build can't change repo settings).
+- Deploy: pushes to the repo's default branch publish to GitHub Pages. To publish from `main` instead, set the default branch to `main` in the repo settings (the build can't change repo settings).
+- Try the Me-Model on a real phone: the capture was tested with Chromium's fake camera and one sample photo, so the pose thresholds (D-046) may need tuning for different bodies, clothes and light.
+- Try "Ask friends" on a real Android phone: the share sheet was tested with a stand-in, because desktop Chromium has none.
 - Measure recognition on real phone photos (the 67% figure is from catalogue photos), and time the smart features on a mid-range Android phone.
 - Have a native speaker review the Hindi strings in `src/i18n/hi.ts`.
 - The GitHub repo is named "Closest-Zero"; the app is called "Closet Zero". Rename the repo if the extra "s" was a typo.
