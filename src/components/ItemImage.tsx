@@ -4,7 +4,14 @@ import type { Item } from '../types/domain';
 import { useT } from '../i18n';
 import { colourById } from '../colour/palette';
 
-/** Load an item image from IndexedDB as an object URL, freed on unmount. */
+/**
+ * Images of items that aren't saved (a piece being checked in a shop). They
+ * live only in memory, so nothing is written to the phone unless the user
+ * adds the item.
+ */
+export const previewImages = new Map<string, Partial<Record<ImageKind, Blob>>>();
+
+/** Load an item image (from memory for previews, else IndexedDB) as an object URL, freed on unmount. */
 export function useImageUrl(itemId: string | undefined, kind: ImageKind): string | null {
   const [url, setUrl] = useState<string | null>(null);
   useEffect(() => {
@@ -12,9 +19,13 @@ export function useImageUrl(itemId: string | undefined, kind: ImageKind): string
     let alive = true;
     let objectUrl: string | null = null;
     (async () => {
-      const row = (await db.images.get(imageKey(itemId, kind))) ?? (kind !== 'cutout' ? await db.images.get(imageKey(itemId, 'cutout')) : undefined);
-      if (!alive || !row) return;
-      objectUrl = URL.createObjectURL(row.blob);
+      const preview = previewImages.get(itemId);
+      const blob =
+        preview?.[kind] ??
+        preview?.cutout ??
+        ((await db.images.get(imageKey(itemId, kind))) ?? (kind !== 'cutout' ? await db.images.get(imageKey(itemId, 'cutout')) : undefined))?.blob;
+      if (!alive || !blob) return;
+      objectUrl = URL.createObjectURL(blob);
       setUrl(objectUrl);
     })();
     return () => {

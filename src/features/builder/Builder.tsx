@@ -17,6 +17,8 @@ import { OCCASIONS } from '../../data/occasions';
 import { OutfitCard } from '../../components/OutfitCard';
 import { ItemImage } from '../../components/ItemImage';
 import { Button, Chip, IconButton, PageHeader, Section } from '../../components/ui';
+import { Icon } from '../../components/Icon';
+import { Link } from 'wouter';
 
 type Selection = Partial<Record<Slot, string>>;
 
@@ -103,6 +105,19 @@ export function Builder() {
   return (
     <>
       <PageHeader title={t('build.title')} subtitle={t('build.hint')} action={ids.length > 0 && <Button variant="ghost" onClick={() => setSel({})}>{t('build.clear')}</Button>} />
+
+      <div className="px-4 pb-3">
+        <Link href="/check" className="flex items-center gap-3 rounded-2xl bg-white p-3 ring-1 ring-stone-200 dark:bg-stone-900 dark:ring-stone-800">
+          <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200">
+            <Icon name="sparkle" />
+          </span>
+          <span className="flex-1">
+            <span className="block font-semibold">{t('check.title')}</span>
+            <span className="block text-sm text-stone-600 dark:text-stone-400">{t('check.entryHint')}</span>
+          </span>
+          <Icon name="chevron" size={18} className="text-stone-400" />
+        </Link>
+      </div>
 
       <div className="flex gap-2 overflow-x-auto px-4 pb-3" role="group" aria-label={t('plan.occasion')}>
         {OCCASIONS.map((o) => (

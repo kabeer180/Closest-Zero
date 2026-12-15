@@ -57,6 +57,23 @@ Each type has a vector over [formal, ethnic, sporty, minimal, street, festive, r
 **D-031. The planner re-runs only when the closet, occasion, forecast or preferences change.** Accepted.
 Not on likes, so cards don't jump around under your finger. The learning shows up the next time suggestions are made.
 
+## Phase 2: remix and "Will it go?"
+
+**D-039. Anchor search reuses the outfit search with one slot fixed.** Accepted.
+"Looks around this item" and "Will it go?" pin the chosen item to its slot (a top fixes the top and drops dresses; a layer or accessory is forced into stage 2), then run the same filters, scores and MMR as the planner. There is no second engine to keep in step, and the reasons still match the maths (C5). It takes 2-9 ms on the 40-item closet.
+
+**D-040. Remix and the checker ignore laundry and weather.** Accepted.
+They give ideas, not tomorrow's plan: a shirt in the wash still goes with your jeans next week, and a sweater shouldn't be ruled out because today is hot. Weather scores a neutral 0.5. The dress-level filter still applies, so a T-shirt says "Too casual for Interview." instead of forcing a bad look.
+
+**D-041. A "good" outfit scores 70 or more.** Accepted.
+On the 40-item sample without weather, 70 is the 75th percentile of all college outfits, and the planner's top 5 score 70-85. So "unlocks N new outfits" counts outfits the planner could really suggest. The verdict is "a lot" at 10 or more, "some" at 3 or more, "only a little" at 1 or more, and "nothing yet" at 0.
+
+**D-042. The checker keeps the shop photo in memory only.** Accepted.
+It is processed on the phone and held in a JavaScript Map until you leave the screen. Nothing is written to IndexedDB unless you tap "I bought it: add to closet" (C2). "You already own something like it" compares type and main colour (CIEDE2000 of 10 or less), because that works for everyone; a CLIP embedding only exists when recognition is on.
+
+**D-043. Remix doesn't show the same look twice.** Accepted.
+Each occasion is searched on its own, and the best college look is often the best date look too. Each section starts on the first look not already shown above it; "Another" steps through the rest.
+
 ## Data
 
 **D-012. Add `material?` to Item.** Accepted.

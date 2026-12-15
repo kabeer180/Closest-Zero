@@ -2,7 +2,7 @@
 
 A free, private AI stylist and digital wardrobe. Closet Zero turns photos of clothes you already own into ready-to-wear outfits that suit the weather, the occasion and your style, so you can decide tomorrow's outfit in under 60 seconds.
 
-**Status: Phase 1 works.** Onboarding, adding clothes from photos, the closet, tomorrow's planner with weather, explained outfits, feedback that learns, the outfit builder, backup and "delete everything" all run on the phone. Optional on-device AI (better cut-outs, type and pattern suggestions) can be turned on in Me. Live at https://kabeer180.github.io/Closest-Zero/ once GitHub Pages is switched on (see [Deploying](#deploying-free)).
+**Status: Phase 1 works.** Onboarding, adding clothes from photos, the closet, tomorrow's planner with weather, explained outfits, feedback that learns, the outfit builder, backup and "delete everything" all run on the phone. Optional on-device AI (better cut-outs, type and pattern suggestions) can be turned on in Me. From Phase 2: "Looks around this item" builds 5 looks around one piece, and "Will it go?" checks a piece before you buy it. Live at https://kabeer180.github.io/Closest-Zero/ once GitHub Pages is switched on (see [Deploying](#deploying-free)).
 
 ## Principles
 
@@ -60,6 +60,16 @@ The first time you run the end-to-end tests on your own computer, install the br
 1. Me → Smart features → "Download and turn on (18.5 MB)" under Better cut-outs. Wait for "On".
 2. Add a photo of a garment on a patterned bedsheet: the caption says "Background removed by on-device AI".
 3. Turn on "Recognise item type" (99.1 MB, Wi-Fi), add another photo: "Looks like" shows the top 3 types, and a confident guess is already selected. Remove frees the space again.
+
+**Looks around this item (remix)**
+1. Closet → tap any item → "Looks around this item".
+2. See one look each for College, Date, Festival, Interview and Weekend, each with a score and reasons. If the piece is wrong for an occasion it says so ("Too casual for Interview.").
+3. Tap "Another" to see the next look, or "Save look" to keep it in Build.
+
+**Will it go? (before you buy)**
+1. Build → "Will it go?" → take or choose a photo of the piece in the shop.
+2. Check the type and colour, then tap "See what it goes with": you see how many of your items it goes with, how many new 70+ outfits it unlocks, and the top 5 outfits. Change the occasion chip to compare.
+3. Tap "I bought it: add to closet": the closet count goes up by one. If you leave without tapping it, nothing is saved and the photo is gone.
 
 **Privacy and backup**
 1. Me → Export backup: a zip with all your data and photos downloads.

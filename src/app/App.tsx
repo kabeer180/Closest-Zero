@@ -13,6 +13,8 @@ import { Me } from '../features/me/Me';
 import { Privacy } from '../features/me/Privacy';
 import { About } from '../features/me/About';
 import { StatsPage } from '../features/me/Stats';
+import { Remix } from '../features/remix/Remix';
+import { Check } from '../features/check/Check';
 import { TabBar } from './TabBar';
 import { Toast } from './Toast';
 import { OfflineBanner } from './OfflineBanner';
@@ -64,6 +66,8 @@ export function App() {
               <Route path="/privacy" component={Privacy} />
               <Route path="/about" component={About} />
               <Route path="/stats" component={StatsPage} />
+              <Route path="/check" component={Check} />
+              <Route path="/remix/:id">{(p) => <Remix id={decodeURIComponent(p.id)} />}</Route>
               <Route>
                 <Planner />
               </Route>

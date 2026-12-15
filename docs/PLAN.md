@@ -1,6 +1,6 @@
 # Closet Zero: build plan
 
-This plan answers the brief in [SPEC.md](SPEC.md). Phase 1 is built (see section 7). Every choice and its status is in [../DECISIONS.md](../DECISIONS.md).
+This plan answers the brief in [SPEC.md](SPEC.md). Phase 1 is built (see section 7); Phase 2 is in progress (section 8). Every choice and its status is in [../DECISIONS.md](../DECISIONS.md).
 
 ## 1. The plan in short
 
@@ -122,7 +122,17 @@ Unit tests sit next to the code they check (for example `src/engine/rules.test.t
 
 **Testing note:** weather is tested with a fake forecast, and the recognition model is tested from a local copy (D-038). The real Hugging Face download was checked once by hand in Chromium. Check both live on a phone after deploying.
 
-## 8. Still open
+## 8. Phase 2 slices
+
+| # | Item from the brief | Status |
+|---|---|---|
+| P2-5 | Anchor remix: one item, 5 looks (college, date, festival, interview, weekend) | Done. Closet → tap an item → "Looks around this item" (D-039, D-040, D-043) |
+| P2-4 | "Will it go?" checker: top 5 outfits with scores and reasons, "unlocks N new outfits", "you already own something like it" | Done, without the optional try-on. Build → "Will it go?" (D-041, D-042) |
+| P2-1 | Me-Model capture with MediaPipe pose checks | Waiting for approval: MediaPipe is a new download over 5 MB |
+| P2-2 | Photo try-on with CatVTON | Waiting for approval: the photo goes to a third-party Hugging Face Space whose logging and training use we can't check |
+| P2-3 | Instant offline preview on pose landmarks | Waiting for approval: needs MediaPipe (P2-1) |
+
+## 9. Still open
 
 - Deploy: in the GitHub repo settings, set the default branch to `main` and Pages → Source to "GitHub Actions" (the build can't change repo settings).
 - Measure recognition on real phone photos (the 67% figure is from catalogue photos), and time the smart features on a mid-range Android phone.

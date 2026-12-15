@@ -14,7 +14,7 @@ import { Button, Chip, PageHeader } from '../../components/ui';
 import { Icon } from '../../components/Icon';
 
 /** Use the smart features whose models are already on this phone. */
-async function smartOptions() {
+export async function smartOptions() {
   const st = useMl.getState();
   if (!st.checked) await st.refresh();
   const { have } = useMl.getState();
@@ -251,7 +251,7 @@ export function AddItems() {
   );
 }
 
-function FileButton({ icon, label, capture, multiple, onFiles }: { icon: 'camera' | 'image'; label: string; capture?: boolean; multiple?: boolean; onFiles: (f: FileList | null) => void }) {
+export function FileButton({ icon, label, capture, multiple, onFiles }: { icon: 'camera' | 'image'; label: string; capture?: boolean; multiple?: boolean; onFiles: (f: FileList | null) => void }) {
   return (
     <label className="flex min-h-28 cursor-pointer flex-col items-center justify-center gap-2 rounded-3xl bg-emerald-700 p-4 font-semibold text-white focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-emerald-600 dark:bg-emerald-500 dark:text-stone-950">
       <Icon name={icon} size={32} />

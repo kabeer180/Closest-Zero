@@ -1,5 +1,5 @@
 import type { EngineInput, EngineResult, OutfitSlots, ScoredOutfit, Slot } from './types';
-import type { BuilderResult } from './search';
+import type { AnchorResult, BuilderResult } from './search';
 import type { EngineMethod } from './engine.worker';
 
 // Small promise wrapper around the engine Web Worker. Falls back to running
@@ -44,4 +44,5 @@ export const engine = {
   suggest: (input: EngineInput, count = 5) => call<EngineResult>('suggestOutfits', input, count),
   score: (input: EngineInput, itemIds: string[]) => call<BuilderResult>('scoreOutfit', input, itemIds),
   swaps: (input: EngineInput, slots: OutfitSlots, slot: Slot) => call<ScoredOutfit[]>('rankSwaps', input, slots, slot),
+  around: (input: EngineInput, anchorId: string, count = 5) => call<AnchorResult>('outfitsWith', input, anchorId, count),
 };

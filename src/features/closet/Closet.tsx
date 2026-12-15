@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Link } from 'wouter';
+import { Link, useLocation } from 'wouter';
 import { useItems } from '../../hooks/data';
 import { deleteItem, setStatus, updateItem } from '../../db/repo';
 import { useT } from '../../i18n';
@@ -82,6 +82,9 @@ export function Closet() {
         subtitle={t('closet.count', { n: items.length })}
         action={
           <>
+            <Link href="/check" aria-label={t('check.title')} className="inline-flex size-11 items-center justify-center rounded-full text-stone-700 dark:text-stone-300">
+              <Icon name="sparkle" />
+            </Link>
             <IconButton icon="filter" label={t('closet.filters')} onClick={() => setFilterOpen(true)} className={activeFilters ? 'text-emerald-700 dark:text-emerald-400' : ''} />
             {addLink}
           </>
@@ -202,6 +205,7 @@ function FilterRow({ label, children }: { label: string; children: React.ReactNo
 
 function ItemSheet({ item, onClose }: { item: Item; onClose: () => void }) {
   const { t, item: name } = useT();
+  const [, navigate] = useLocation();
   const [draft, setDraft] = useState(item);
   const save = async () => {
     await updateItem(item.id, draft);
@@ -216,6 +220,9 @@ function ItemSheet({ item, onClose }: { item: Item; onClose: () => void }) {
     <Sheet open onClose={onClose} title={name(draft)}>
       <div className="space-y-5">
         <ItemImage item={item} kind="cutout" className="mx-auto h-48 w-full rounded-2xl bg-stone-100 p-2 dark:bg-stone-800" />
+        <Button variant="secondary" icon="sparkle" className="w-full" onClick={() => (onClose(), navigate(`/remix/${encodeURIComponent(item.id)}`))}>
+          {t('remix.open')}
+        </Button>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <Toggle3
             label={t('item.status')}

@@ -3,7 +3,7 @@ import type { DerivedItem } from './derive';
 import { itemBlocked, layerAllowed, pairAllowed } from './filters';
 import { selectDiverse } from './mmr';
 import { finalise, scoreParts, type RawScore } from './score';
-import type { EngineInput, EngineResult, OutfitSlots, ScoredOutfit, Slot } from './types';
+import type { EngineInput, EngineResult, EngineStats, OutfitSlots, ScoredOutfit, Slot } from './types';
 import { LAYER_OPTIONAL_FROM, LAYER_REQUIRED_BELOW_C, WARMTH_TOLERANCE, outfitWarmth } from './weather';
 
 /** Above this many base outfits, switch from scoring everything to beam search. */
@@ -62,35 +62,48 @@ const byScore = (a: RawScore, b: RawScore) =>
 
 const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
 
+interface SearchOptions {
+  /** Put this layer in every outfit (used when the anchor item is a layer). */
+  forceLayer?: DerivedItem;
+  /** Put this accessory in every outfit (used when the anchor item is an accessory). */
+  forceAccessory?: DerivedItem;
+}
+
+interface SearchOutput {
+  /** Best first, after stage 2. */
+  scored: RawScore[];
+  /** Every complete outfit scored in stage 1, before optional extras were tried. */
+  stage1: RawScore[];
+  mode: 'exhaustive' | 'beam';
+  combinations: number;
+  evaluated: number;
+  emptyReason?: EngineResult['emptyReason'];
+}
+
 /**
- * Suggest the best `count` diverse outfits.
- *
  * Stage 1: score every base outfit (top + bottom + shoes, or one-piece +
  *   shoes; plus a layer when it's cold). Above 20,000 base outfits, beam
  *   search keeps only the 80 best top + bottom pairs before adding shoes.
  * Stage 2: for the 60 best, try adding an optional layer and accessory, and
  *   keep them only if they raise the score.
- * Stage 3: Maximal Marginal Relevance picks a varied top 5.
  */
-export function suggestOutfits(input: EngineInput, count = 5): EngineResult {
-  const t0 = now();
-  const ctx = buildContext(input);
-  const pools = buildPools(ctx);
-  const stats = (mode: 'exhaustive' | 'beam', combinations: number, evaluated: number) => ({
-    mode,
-    combinations,
-    evaluated,
-    ms: Math.round((now() - t0) * 10) / 10,
+function search(ctx: EngineContext, pools: Pools, opts: SearchOptions = {}): SearchOutput {
+  const empty = (emptyReason: SearchOutput['emptyReason']): SearchOutput => ({
+    scored: [],
+    stage1: [],
+    mode: 'exhaustive',
+    combinations: 0,
+    evaluated: 0,
+    emptyReason,
   });
-
-  if (pools.tops.length + pools.onePieces.length === 0) return { outfits: [], stats: stats('exhaustive', 0, 0), emptyReason: 'noUpper' };
-  if (pools.footwear.length === 0) return { outfits: [], stats: stats('exhaustive', 0, 0), emptyReason: 'noFootwear' };
-  if (pools.bottoms.length === 0 && pools.onePieces.length === 0)
-    return { outfits: [], stats: stats('exhaustive', 0, 0), emptyReason: 'noBottom' };
+  if (pools.tops.length + pools.onePieces.length === 0) return empty('noUpper');
+  if (pools.footwear.length === 0) return empty('noFootwear');
+  if (pools.bottoms.length === 0 && pools.onePieces.length === 0) return empty('noBottom');
 
   const feels = ctx.filter.feelsLikeC;
-  const layerRequired = feels !== null && feels < LAYER_REQUIRED_BELOW_C && pools.layers.length > 0;
-  const layerChoices: (DerivedItem | undefined)[] = layerRequired ? pools.layers : [undefined];
+  const layerRequired = !opts.forceLayer && feels !== null && feels < LAYER_REQUIRED_BELOW_C && pools.layers.length > 0;
+  const layerChoices: (DerivedItem | undefined)[] = opts.forceLayer ? [opts.forceLayer] : layerRequired ? pools.layers : [undefined];
+  const accessory = opts.forceAccessory;
   const combinations =
     (pools.tops.length * pools.bottoms.length + pools.onePieces.length) * pools.footwear.length * layerChoices.length;
   const mode = combinations <= EXHAUSTIVE_LIMIT ? 'exhaustive' : 'beam';
@@ -118,7 +131,7 @@ export function suggestOutfits(input: EngineInput, count = 5): EngineResult {
       for (const l of layerChoices) {
         if (l && !layerAllowed(u, l)) continue;
         if (!warmthOk(ctx, u, b, l)) continue;
-        const raw = scoreParts(makeParts(u, b, f, l), ctx);
+        const raw = scoreParts(makeParts(u, b, f, l, accessory), ctx);
         evaluated++;
         if (mode === 'exhaustive') scored.push(raw);
         else if (!best || raw.score > best.score) best = raw;
@@ -126,12 +139,13 @@ export function suggestOutfits(input: EngineInput, count = 5): EngineResult {
       if (best) scored.push(best);
     }
   }
-  if (scored.length === 0) return { outfits: [], stats: stats(mode, combinations, evaluated), emptyReason: 'noValid' };
+  if (scored.length === 0) return { ...empty('noValid'), mode, combinations, evaluated };
   scored.sort(byScore);
+  const stage1 = scored.slice();
 
   // Stage 2: optional layer and accessory for the leaders.
   const target = ctx.filter.target;
-  const tryLayer = !layerRequired && target !== null && target >= LAYER_OPTIONAL_FROM;
+  const tryLayer = !opts.forceLayer && !layerRequired && target !== null && target >= LAYER_OPTIONAL_FROM;
   for (let i = 0; i < Math.min(ENRICH_TOP, scored.length); i++) {
     let best = scored[i]!;
     const p = best.parts;
@@ -139,27 +153,137 @@ export function suggestOutfits(input: EngineInput, count = 5): EngineResult {
       for (const l of pools.layers) {
         if (!layerAllowed(p.upper, l)) continue;
         if (!warmthOk(ctx, p.upper, p.bottom, l)) continue;
-        const raw = scoreParts(makeParts(p.upper, p.bottom, p.footwear, l), ctx);
+        const raw = scoreParts(makeParts(p.upper, p.bottom, p.footwear, l, accessory), ctx);
         evaluated++;
         if (raw.score > best.score) best = raw;
       }
     }
-    for (const a of pools.accessories) {
-      const bp = best.parts;
-      const raw = scoreParts(makeParts(bp.upper, bp.bottom, bp.footwear, bp.layer, a), ctx);
-      evaluated++;
-      if (raw.score > best.score) best = raw;
+    if (!accessory) {
+      for (const a of pools.accessories) {
+        const bp = best.parts;
+        const raw = scoreParts(makeParts(bp.upper, bp.bottom, bp.footwear, bp.layer, a), ctx);
+        evaluated++;
+        if (raw.score > best.score) best = raw;
+      }
     }
     scored[i] = best;
   }
   scored.sort(byScore);
+  return { scored, stage1, mode, combinations, evaluated };
+}
 
-  // Stage 3: diversity.
+/**
+ * Suggest the best `count` diverse outfits: search (see above), then
+ * Maximal Marginal Relevance picks a varied top 5.
+ */
+export function suggestOutfits(input: EngineInput, count = 5): EngineResult {
+  const t0 = now();
+  const ctx = buildContext(input);
+  const res = search(ctx, buildPools(ctx));
+  const stats = { mode: res.mode, combinations: res.combinations, evaluated: res.evaluated, ms: Math.round((now() - t0) * 10) / 10 };
+  if (res.emptyReason) return { outfits: [], stats, emptyReason: res.emptyReason };
   // MMR picks in "most useful next" order; show them best-first.
-  const outfits = selectDiverse(scored, count)
+  const outfits = selectDiverse(res.scored, count)
     .sort(byScore)
     .map((r) => finalise(r, ctx));
-  return { outfits, stats: stats(mode, combinations, evaluated) };
+  return { outfits, stats };
+}
+
+/** An outfit scoring this much or more counts as a good one ("unlocks N outfits"). */
+export const GOOD_SCORE = 0.7;
+
+export interface AnchorResult {
+  /** The best varied outfits that include the anchor item. */
+  outfits: ScoredOutfit[];
+  /** Complete outfits with the anchor that pass every rule. */
+  valid: number;
+  /** How many of those score GOOD_SCORE or more. */
+  good: number;
+  /** Other items that appear in at least one good outfit with the anchor. */
+  goesWith: string[];
+  /** False when the closet was big enough for beam search: counts are then a floor. */
+  exact: boolean;
+  /** i18n key: why the anchor itself doesn't suit this occasion (e.g. too casual). */
+  blocked?: string;
+  emptyReason?: EngineResult['emptyReason'];
+  stats: EngineStats;
+}
+
+/**
+ * Outfits built around one item ("anchor remix", and "will it go?" for a
+ * piece you don't own yet). Every outfit contains the anchor; everything
+ * else comes from the closet.
+ *
+ * Laundry status is ignored: this is for ideas and shopping decisions, not
+ * tomorrow, so a shirt in the wash still counts as something you own.
+ * Weather is whatever the input says (null = any weather).
+ */
+export function outfitsWith(input: EngineInput, anchorId: string, count = 5): AnchorResult {
+  const t0 = now();
+  const ctx = buildContext({ ...input, items: input.items.map((i) => (i.status === 'clean' ? i : { ...i, status: 'clean' as const })) });
+  const result = (extra: Partial<AnchorResult>, mode: 'exhaustive' | 'beam' = 'exhaustive', combinations = 0, evaluated = 0): AnchorResult => ({
+    outfits: [],
+    valid: 0,
+    good: 0,
+    goesWith: [],
+    exact: mode === 'exhaustive',
+    stats: { mode, combinations, evaluated, ms: Math.round((now() - t0) * 10) / 10 },
+    ...extra,
+  });
+
+  const anchor = ctx.byId.get(anchorId);
+  if (!anchor) return result({ emptyReason: 'noValid' });
+  const blocked = itemBlocked(anchor, ctx.filter);
+  if (blocked) return result({ blocked });
+
+  const pools = buildPools(ctx);
+  const opts: SearchOptions = {};
+  switch (anchor.item.category) {
+    case 'top':
+      pools.tops = [anchor];
+      pools.onePieces = [];
+      break;
+    case 'bottom':
+      pools.bottoms = [anchor];
+      pools.onePieces = [];
+      break;
+    case 'dress':
+    case 'ethnicSet':
+      pools.onePieces = [anchor];
+      pools.tops = [];
+      pools.bottoms = [];
+      break;
+    case 'footwear':
+      pools.footwear = [anchor];
+      break;
+    case 'layer':
+      opts.forceLayer = anchor;
+      break;
+    case 'accessory':
+      opts.forceAccessory = anchor;
+      break;
+  }
+
+  const res = search(ctx, pools, opts);
+  if (res.emptyReason) return result({ emptyReason: res.emptyReason }, res.mode, res.combinations, res.evaluated);
+
+  // Outfits are counted from stage 1, where each base outfit was scored once.
+  // "Goes with" also includes layers and accessories that stage 2 added to a
+  // good outfit, so every item shown in a suggestion is counted.
+  const goodOnes = res.stage1.filter((r) => r.score >= GOOD_SCORE);
+  const goesWith = new Set<string>();
+  for (const r of [...goodOnes, ...res.scored.filter((x) => x.score >= GOOD_SCORE)])
+    for (const d of r.parts.all) if (d.item.id !== anchorId) goesWith.add(d.item.id);
+
+  const outfits = selectDiverse(res.scored, count)
+    .sort(byScore)
+    .map((r) => finalise(r, ctx));
+  return result(
+    { outfits, valid: res.stage1.length, good: goodOnes.length, goesWith: [...goesWith].sort() },
+    res.mode,
+    res.combinations,
+    res.evaluated,
+  );
 }
 
 export interface BuilderWarning {
